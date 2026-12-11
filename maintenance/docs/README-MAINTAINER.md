@@ -1,5 +1,5 @@
-[![GitHub issues](https://img.shields.io/github/issues/micro-os-plus/micro-os-plus-iii-posix-arch.svg)](https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch/issues/)
-[![GitHub pulls](https://img.shields.io/github/issues-pr/micro-os-plus/micro-os-plus-iii-posix-arch.svg)](https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch/pulls)
+[![GitHub issues](https://img.shields.io/github/issues/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.svg)](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/issues/)
+[![GitHub pulls](https://img.shields.io/github/issues-pr/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.svg)](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/pulls)
 
 # Maintainer info
 
@@ -7,28 +7,28 @@
 
 The project is hosted on GitHub:
 
-- <https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch.git>
+- <https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git>
 
 To clone the stable branch (`xpack`), run the following commands in a
 terminal (on Windows use the _Git Bash_ console):
 
 ```sh
-rm -rf ~/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git && \
-mkdir -p ~/Work/xpack-3rd-party && \
+rm -rf ~/Work/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git && \
+mkdir -p ~/Work/micro-os-plus && \
 git clone \
-  https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch.git \
-  ~/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git
+  https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git \
+  ~/Work/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git
 ```
 
 For development purposes, clone the `xpack-development` branch:
 
 ```sh
-rm -rf ~/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git && \
-mkdir -p ~/Work/xpack-3rd-party && \
+rm -rf ~/Work/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git && \
+mkdir -p ~/Work/micro-os-plus && \
 git clone \
   --branch xpack-development \
-  https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch.git \
-  ~/Work/micro-os-plus/micro-os-plus-iii-posix-arch.git
+  https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git \
+  ~/Work/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git
 ```
 
 ## Prerequisites
@@ -40,32 +40,32 @@ A recent [xpm](https://xpack.github.io/xpm/), which is a portable
 
 ### Release schedule
 
-There are no fixed releases, the project aims to follow the upstream releases.
+There are no fixed releases.
 
 ### Check Git
 
-In the `micro-os-plus/micro-os-plus-iii-posix-arch` Git repo:
+In the `micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack` Git repo:
 
 - switch to the `xpack-development` branch
 - if needed, merge the `xpack` branch
 
-No need to add a tag here, it'll be added when the release is created.
+There is no need to add a tag here; it will be added when the release is created.
 
 ### Increase the version
 
-Update the`package.json` file; add an extra field in the
-pre-release field, and initially also add `.pre`,
-for example `1.1.0-pre`.
+Update the `package.json` file: set the version of the next release,
+with the `-pre` suffix, for example `1.1.1-pre`; the final version is
+set later, by `npm version` (see below).
 
 ### Fix possible open issues
 
 Check GitHub issues and pull requests:
 
-- <https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch/issues/>
+- <https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/issues/>
 
-and fix them; assign them to a milestone (like `1.1.0`).
+and fix them; assign them to a milestone (like `1.1.1`).
 
-### Update the `README*.md`` files
+### Update the `README*.md` files
 
 Update the following files to reflect the changes
 related to the new version:
@@ -75,10 +75,11 @@ related to the new version:
 
 ### Update `CHANGELOG.md`
 
-- open the `CHANGELOG.md` file
-- check if all previous fixed issues are in
-- add a new entry like _\* v1.1.0_
-- commit with a message like _prepare v1.1.0_
+- run `npm run git-log`, and add to `CHANGELOG.md` the commits more
+  recent than the latest one already listed, as `* <hash> <subject>`
+  items, under a `## <date>` heading
+- check if all previous fixed issues are in; edit the items if needed
+- commit with a message like _prepare v1.1.1_
 
 ### Push changes
 
@@ -88,15 +89,14 @@ related to the new version:
 
 - select the `xpack-development` branch
 - commit all changes
-- `npm pack` and check the content of the archive, which should list
-  only `package.json`, `README.md`, `LICENSE`, `CHANGELOG.md`,
-  the `doxygen-awesome-*.js` and `doxygen-custom/*` files;
-  possibly adjust `.npmignore`
-- `npm version 1.1.0`
-- push the `xpack-development` branch to GitHub
-- the `postversion` npm script should also update tags via `git push origin --tags`
+- `npm pack --dry-run` and check the content of the package, which
+  should list only `package.json`, `README.md`, `LICENSE`,
+  `CHANGELOG.md`, `CMakeLists.txt`, and the `include/` and `src/`
+  folders; if other files are listed, adjust `.npmignore`
+- `npm version 1.1.1`
+- the `postversion` npm script should push to origin and update tags
 
-### Update the repo
+### Update the stable branch
 
 When the package is considered stable:
 
