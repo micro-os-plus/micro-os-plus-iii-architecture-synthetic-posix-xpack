@@ -13,11 +13,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch.git"
+    "url": "https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git"
   },
-  "homepage": "https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch",
+  "homepage": "https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack",
   "bugs": {
-    "url": "https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch/issues"
+    "url": "https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/issues"
   },
   "keywords": [
     "xpack",

@@ -1,6 +1,6 @@
-[![GitHub package.json version](https://img.shields.io/github/package-json/v/micro-os-plus/micro-os-plus-iii-posix-arch)](https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch/blob/xpack/package.json)
-[![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/micro-os-plus/micro-os-plus-iii-posix-arch)](https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch/tags/)
-[![license](https://img.shields.io/github/license/micro-os-plus/micro-os-plus-iii-posix-arch)](https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch/blob/xpack/LICENSE)
+[![GitHub package.json version](https://img.shields.io/github/package-json/v/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/blob/xpack/package.json)
+[![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/tags/)
+[![license](https://img.shields.io/github/license/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/blob/xpack/LICENSE)
 
 # A source code library with the µOS++ POSIX synthetic port (an xpm/npm package)
 
@@ -8,7 +8,7 @@ This project provides support for running µOS++ on POSIX
 platforms like macOS and GNU/Linux.
 
 The open-source project is hosted on GitHub as
-[micro-os-plus/micro-os-plus-iii-posix-arch](https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch).
+[micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack).
 
 ## Maintainer info
 
@@ -61,7 +61,7 @@ This source code library can be installed as a sub-folder below `xpacks` with:
 cd my-project
 xpm init # Add a package.json if not already present
 
-xpm install github:micro-os-plus/micro-os-plus-iii-posix-arch#v1.1.0 --save-dev --copy
+xpm install github:micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack#v1.1.0 --save-dev --copy
 
 ls -l xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch
 ```
@@ -91,7 +91,7 @@ cd my-project
 git init # Unless already a Git project
 mkdir -p xpacks
 
-git submodule add https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch.git \
+git submodule add https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git \
   xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch
 ```
 
