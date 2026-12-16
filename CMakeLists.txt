@@ -55,6 +55,16 @@ endif ()
 # Interface libraries are the main targets, which consumers (like embedded
 # applications) link against. It defines the public API and properties of the
 # library; sources are propagated to and compiled by each consumer.
+#
+# When the XCDL component requests them in `cdlArtefacts`, an objects library
+# and/or a static library are also defined, each built independently from the
+# same public and private parts, so that the sources are compiled once for all
+# the consumers, with their private settings, which do not reach them.
+#
+# The objects and static libraries carry no configuration of their own (the
+# target options, the application configuration headers); the consumer must
+# provide it to each of them that it uses (for example by prepending the
+# compile options common to all its targets).
 
 # Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
 # properties up to targets that link against it; PUBLIC does both.
@@ -65,7 +75,8 @@ endif ()
 
 # The XCDL definitions are split into two libraries, one public and one private.
 
-# The public part.
+# The public part: the definitions also needed by the consumers, and the
+# public parts of the dependencies.
 add_library (
   micro-os-plus-iii-architecture-synthetic-posix-public-interface INTERFACE
   EXCLUDE_FROM_ALL
@@ -76,7 +87,8 @@ target_include_directories (
   INTERFACE "include"
 )
 
-# The private part.
+# The private part: the sources, and the definitions used only to compile
+# them.
 add_library (
   micro-os-plus-iii-architecture-synthetic-posix-private-interface INTERFACE
   EXCLUDE_FROM_ALL
@@ -87,7 +99,9 @@ target_sources (
   INTERFACE "src/diag/trace-posix.cpp" "src/rtos/os-core.cpp"
 )
 
-# The full interface library.
+# The full interface library: the public and the private parts, and the full
+# interface libraries of the dependencies; the sources are compiled by each
+# consumer.
 add_library (
   micro-os-plus-iii-architecture-synthetic-posix-interface INTERFACE
   EXCLUDE_FROM_ALL
