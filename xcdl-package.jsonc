@@ -1,0 +1,23 @@
+{
+  "$schema": "https://xpack.github.io/xcdl/schemas/xcdl-2.0.0.json",
+  "minimumXcdlRequired": "2.0.0",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.",
+  "cdlComponents": [
+    {
+      "id": "micro-os-plus.iii.architecture-synthetic-posix",
+      "display": "Synthetic POSIX architecture",
+      "description": "The Synthetic POSIX architecture definitions",
+      "publicIncludeFolders": [
+        "include"
+      ],
+      "sourceFiles": [
+        "src/diag/trace-posix.cpp",
+        "src/rtos/os-core.cpp"
+      ],
+      "implementedInterfaces": [
+        "micro-os-plus.iii.architecture"
+      ]
+    }
+  ]
+}

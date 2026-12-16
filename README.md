@@ -170,7 +170,7 @@ The source files to be added to the build are:
 - the µOS++ IIIe portable part, `@micro-os-plus/micro-os-plus-iii`
   (the CMake target `micro-os-plus::iii`);
 - with `OS_INCLUDE_LIBUCONTEXT`, `@xpack-3rd-party/libucontext`
-  (the CMake target `xpack-3rd-party::libucontext`).
+  (the CMake target `xpack-3rd-party::libucontext-x86`).
 
 #### CMake
 
