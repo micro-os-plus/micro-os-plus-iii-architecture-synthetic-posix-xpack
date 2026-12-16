@@ -1,6 +1,6 @@
 {
   "descriptiveName": "Synthetic POSIX",
-  "permalinkName": "micro-os-plus-iii-posix-arch",
+  "permalinkName": "micro-os-plus-iii-architecture-synthetic-posix",
   "preferredName": "Synthetic POSIX",
   "githubActionsNodeVersions": [
     "24"

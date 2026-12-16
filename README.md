@@ -63,7 +63,7 @@ xpm init # Add a package.json if not already present
 
 xpm install github:micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack#v2.0.0 --save-dev --copy
 
-ls -l xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch
+ls -l xpacks/@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix
 ```
 
 Note: On Windows use `dir` and back-slashes.
@@ -92,7 +92,7 @@ git init # Unless already a Git project
 mkdir -p xpacks
 
 git submodule add https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack.git \
-  xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch
+  xpacks/@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix
 ```
 
 ## Branches
@@ -118,7 +118,7 @@ Applications must include both.
 
 ### Status
 
-The **micro-os-plus-iii-posix-arch** source library is fully functional
+The **micro-os-plus-iii-architecture-synthetic-posix** source library is fully functional
 on macOS and GNU/Linux.
 
 ### Upgrading from 1.x
@@ -126,8 +126,10 @@ on macOS and GNU/Linux.
 Version 2.0.0 renames the CMake target `micro-os-plus::iii-posix-arch`
 to `micro-os-plus::iii-architecture-synthetic-posix`; the old name is no
 longer defined. Update the `target_link_libraries()` calls of the
-applications. The npm package name and the folder below `xpacks` are
-unchanged.
+applications. The npm package is also renamed, from
+`@micro-os-plus/micro-os-plus-iii-posix-arch` to
+`@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix`, and with
+it the folder below `xpacks`; update the dependencies accordingly.
 
 Note: The next edition of the project (IVe) is currently work in progress,
 with the monolithic
@@ -175,20 +177,20 @@ The source files to be added to the build are:
 
 #### Dependencies
 
-- the µOS++ IIIe portable part, `@micro-os-plus/micro-os-plus-iii`
-  (the CMake target `micro-os-plus::iii`);
+- the µOS++ IIIe portable part, `@micro-os-plus/micro-os-plus-iii-rtos`
+  (the CMake target `micro-os-plus::iii-rtos`);
 - with `OS_INCLUDE_LIBUCONTEXT`, `@xpack-3rd-party/libucontext`
   (the CMake target `xpack-3rd-party::libucontext-x86` or
   `xpack-3rd-party::libucontext-arm64`, according to the processor).
 
 #### CMake
 
-To integrate the **micro-os-plus-iii-posix-arch** source library
+To integrate the **micro-os-plus-iii-architecture-synthetic-posix** source library
 into a CMake application,
 add this folder to the build:
 
 ```cmake
-add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch")
+add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix")
 ```
 
 The result is an interface library that can be added as an application

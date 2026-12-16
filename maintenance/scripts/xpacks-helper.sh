@@ -7,7 +7,7 @@
 # -----------------------------------------------------------------------------
 
 do_add_posix_arch_xpack() {
-  local pack_name='posix-arch'
+  local pack_name='micro-os-plus-iii-architecture-synthetic-posix'
   do_tell_xpack "${pack_name}-xpack"
 
   do_select_pack_folder "ilg/${pack_name}.git"

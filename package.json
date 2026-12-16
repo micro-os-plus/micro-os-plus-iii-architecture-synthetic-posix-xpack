@@ -1,5 +1,5 @@
 {
-  "name": "@micro-os-plus/micro-os-plus-iii-posix-arch",
+  "name": "@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix",
   "version": "2.0.0-pre",
   "description": "A source code library with the µOS++ POSIX synthetic port",
   "keywords": [
