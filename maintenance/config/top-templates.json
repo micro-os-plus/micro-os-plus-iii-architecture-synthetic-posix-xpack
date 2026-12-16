@@ -1,0 +1,20 @@
+{
+  "descriptiveName": "Synthetic POSIX",
+  "permalinkName": "micro-os-plus-iii-posix-arch",
+  "preferredName": "Synthetic POSIX",
+  "githubActionsNodeVersions": [
+    "24"
+  ],
+  "githubActionsOses": [
+    "ubuntu-24.04",
+    "ubuntu-24.04-arm",
+    "macos-15-intel",
+    "macos-15",
+    "windows-2025"
+  ],
+  "githubActionsXpmVersions": [
+    "0.23.2"
+  ],
+  "skipCiTests": true,
+  "skipMeson": true
+}

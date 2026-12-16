@@ -1,25 +1,16 @@
 # Copilot Instructions
 
-## Project Overview
+The instructions of this project are in two files; read both, and
+follow them for every request:
 
-This is the POSIX port of the µOS++ Framework project written in modern C++.
+- [`CLAUDE.md`](../CLAUDE.md): the rules common to all the projects
+  of the organisation (among them, the language and tone of all the
+  texts), and the skills to follow for the reviews, the
+  commits, and the issues;
+- [`.claude/project.md`](../.claude/project.md): the rules of this
+  project (the overview, the layout, and the build commands); where it
+  contradicts `CLAUDE.md`, it takes precedence.
 
-## Folder Structure
-
-- `/src`: Contains the source code
-- `/include`: Contains the header files
-- `/tests`: Contains tests
-
-## Coding Standards
-
-- Use C++20 features
-- Follow RTOS naming conventions
-- Include instrumentation calls
-- Handle error cases with proper return codes
-- Use doxygen comments for documentation
-
-## Language and style
-
-- Use British English spelling and grammar.
-- Use a professional tone.
-- Prefer folder to directory.
+`CLAUDE.md` includes `.claude/project.md` with an `@.claude/project.md`
+line, which only Claude Code follows; this is why both files are named
+here.
