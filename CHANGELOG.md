@@ -3,7 +3,7 @@
 Releases in reverse chronological order.
 
 Please check
-[GitHub](https://github.com/micro-os-plus/posix-arch/issues)
+[GitHub](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/issues)
 and close existing issues and pull requests.
 
 ## 2026-12-16
