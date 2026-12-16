@@ -61,7 +61,7 @@ This source code library can be installed as a sub-folder below `xpacks` with:
 cd my-project
 xpm init # Add a package.json if not already present
 
-xpm install github:micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack#v1.1.0 --save-dev --copy
+xpm install github:micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack#v2.0.0 --save-dev --copy
 
 ls -l xpacks/@micro-os-plus/micro-os-plus-iii-posix-arch
 ```
@@ -121,6 +121,14 @@ Applications must include both.
 The **micro-os-plus-iii-posix-arch** source library is fully functional
 on macOS and GNU/Linux.
 
+### Upgrading from 1.x
+
+Version 2.0.0 renames the CMake target `micro-os-plus::iii-posix-arch`
+to `micro-os-plus::iii-architecture-synthetic-posix`; the old name is no
+longer defined. Update the `target_link_libraries()` calls of the
+applications. The npm package name and the folder below `xpacks` are
+unchanged.
+
 Note: The next edition of the project (IVe) is currently work in progress,
 with the monolithic
 repository to be split into multiple separate source code libraries.
@@ -170,7 +178,8 @@ The source files to be added to the build are:
 - the µOS++ IIIe portable part, `@micro-os-plus/micro-os-plus-iii`
   (the CMake target `micro-os-plus::iii`);
 - with `OS_INCLUDE_LIBUCONTEXT`, `@xpack-3rd-party/libucontext`
-  (the CMake target `xpack-3rd-party::libucontext-x86`).
+  (the CMake target `xpack-3rd-party::libucontext-x86` or
+  `xpack-3rd-party::libucontext-arm64`, according to the processor).
 
 #### CMake
 
@@ -188,7 +197,7 @@ dependency with:
 ```cmake
 target_link_libraries(your-target PRIVATE
 
-  micro-os-plus::iii-posix-arch
+  micro-os-plus::iii-architecture-synthetic-posix
 )
 ```
 
@@ -234,7 +243,7 @@ The port runs µOS++ as a plain process, with the RTOS threads as
 ### Tests
 
 The port is tested with the tests of the portable part
-(`micro-os-plus-iii`, in the `tests` folder, the `native` platform),
+(`micro-os-plus-iii`, in the `tests` folder, the `synthetic-posix` platform),
 with GCC and clang, on macOS and GNU/Linux.
 
 The `tests/trace-stdout` and `tests/trace-stderr` folders contain small

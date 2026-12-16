@@ -54,7 +54,7 @@ There is no need to add a tag here; it will be added when the release is created
 ### Increase the version
 
 Update the `package.json` file: set the version of the next release,
-with the `-pre` suffix, for example `1.1.1-pre`; the final version is
+with the `-pre` suffix, for example `2.0.0-pre`; the final version is
 set later, by `npm version` (see below).
 
 ### Fix possible open issues
@@ -63,7 +63,16 @@ Check GitHub issues and pull requests:
 
 - <https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/issues/>
 
-and fix them; assign them to a milestone (like `1.1.1`).
+and fix them; assign them to a milestone (like `2.0.0`).
+
+### Regenerate `CMakeLists.txt`
+
+The top `CMakeLists.txt` is generated from `xcdl-package.jsonc`; do not
+edit it. After changing the sources, the include folders, or the
+definitions, run `xpm run xcdl-export` and commit both files.
+
+A change of a CMake target name is a breaking change, which requires a
+new major version of this package and of the packages that link it.
 
 ### Update the `README*.md` files
 
@@ -79,7 +88,7 @@ related to the new version:
   recent than the latest one already listed, as `* <hash> <subject>`
   items, under a `## <date>` heading
 - check if all previous fixed issues are in; edit the items if needed
-- commit with a message like _prepare v1.1.1_
+- commit with a message like _prepare v2.0.0_
 
 ### Push changes
 
@@ -91,9 +100,9 @@ related to the new version:
 - commit all changes
 - `npm pack --dry-run` and check the content of the package, which
   should list only `package.json`, `README.md`, `LICENSE`,
-  `CHANGELOG.md`, `CMakeLists.txt`, and the `include/` and `src/`
-  folders; if other files are listed, adjust `.npmignore`
-- `npm version 1.1.1`
+  `CHANGELOG.md`, `CMakeLists.txt`, `xcdl-package.jsonc`, and the
+  `include/` and `src/` folders; if other files are listed, adjust `.npmignore`
+- `npm version 2.0.0`
 - the `postversion` npm script should push to origin and update tags
 
 ### Update the stable branch
