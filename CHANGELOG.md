@@ -6,8 +6,31 @@ Please check
 [GitHub](https://github.com/micro-os-plus/posix-arch/issues)
 and close existing issues and pull requests.
 
+## 2026-12-16
+
+- c20c3fb prepare the next release
+- 12b568e regenerate top commons
+- 5172394 cmake template: put message() on its own line
+- 3775278 package.json: restore the keywords
+- b0676f5 rename the CMake target to iii-architecture
+- 80c00f9 regenerate top commons
+- b0e926c .claude: move the port notes to project.md
+
+## 2026-12-11
+
+- ef7e540 use the name of the xpack repository
+- 6ef15f7 README-MAINTAINER.md: update the release procedure
+- 8d9a2bd update the copyright notices to 2026
+- 93cf350 CMakeLists.txt: reformat
+
+## 2026-12-08
+
+- 968e211 package-lock.json: add
+
 ## 2026-11-27
 
+- e75b638 1.1.0
+- 1d650cc prepare v1.1.0
 * v1.1.0
 * 48655ea os-core.cpp: silence the clang 20 warning
 
