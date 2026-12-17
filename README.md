@@ -2,7 +2,7 @@
 [![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/tags/)
 [![license](https://img.shields.io/github/license/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/blob/xpack/LICENSE)
 
-# A source code library with the µOS++ POSIX synthetic port (an xpm/npm package)
+# A source code library with the µOS++ IIIe synthetic POSIX architecture port (an xpm/npm package)
 
 This project provides support for running µOS++ on POSIX
 platforms like macOS and GNU/Linux.

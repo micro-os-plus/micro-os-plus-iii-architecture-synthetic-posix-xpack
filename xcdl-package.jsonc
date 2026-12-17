@@ -5,9 +5,9 @@
   "copyright": "Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.",
   "cdlComponents": [
     {
-      "id": "micro-os-plus.iii.architecture.synthetic.posix",
-      "display": "Synthetic POSIX architecture",
-      "description": "The Synthetic POSIX architecture definitions",
+      "id": "micro-os-plus.iii.architecture.synthetic-posix",
+      "display": "µOS++ IIIe synthetic POSIX architecture",
+      "description": "The synthetic POSIX architecture definitions",
       "publicIncludeFolders": [
         "include"
       ],

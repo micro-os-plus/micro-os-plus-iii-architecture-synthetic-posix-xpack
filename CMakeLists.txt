@@ -71,7 +71,7 @@ endif ()
 
 # -----------------------------------------------------------------------------
 
-# The Synthetic POSIX architecture definitions.
+# The synthetic POSIX architecture definitions.
 
 # The XCDL definitions are split into two libraries, one public and one private.
 
