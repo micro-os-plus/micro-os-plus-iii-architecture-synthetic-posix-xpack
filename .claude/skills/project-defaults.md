@@ -1,4 +1,4 @@
-# Defaults of the Project Facts — Synthetic POSIX
+# Defaults of the Project Facts — µOS++ IIIe Synthetic POSIX Architecture
 
 <!--
 DO NOT EDIT! Automatically generated from template file:

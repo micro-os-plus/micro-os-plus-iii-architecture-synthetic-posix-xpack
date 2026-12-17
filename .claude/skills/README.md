@@ -1,4 +1,4 @@
-# Agent Skills — Synthetic POSIX
+# Agent Skills — µOS++ IIIe Synthetic POSIX Architecture
 
 <!--
 DO NOT EDIT!

@@ -1,4 +1,4 @@
-# Rules Shared by the Review Skills — Synthetic POSIX
+# Rules Shared by the Review Skills — µOS++ IIIe Synthetic POSIX Architecture
 
 <!--
 DO NOT EDIT! Automatically generated from template file:

@@ -1,6 +1,6 @@
 ---
 name: create-github-issue
-description: 'Draft and open GitHub issues for bugs and enhancements in the Synthetic POSIX repository (micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack), following the project''s title, body, and label conventions. Use when the user asks to "add an issue", "open an issue", "file a bug", "create an enhancement", or to turn review findings into issues.'
+description: 'Draft and open GitHub issues for bugs and enhancements in the µOS++ IIIe Synthetic POSIX Architecture repository (micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack), following the project''s title, body, and label conventions. Use when the user asks to "add an issue", "open an issue", "file a bug", "create an enhancement", or to turn review findings into issues.'
 argument-hint: 'Short description of the problem or improvement, or a list of findings; optionally the kind (bug or enhancement)'
 ---
 
@@ -12,7 +12,7 @@ in .github/skills/create-github-issue/project.md (this skill only);
 see .github/skills/README.md.
 -->
 
-# Create Issue — Synthetic POSIX
+# Create Issue — µOS++ IIIe Synthetic POSIX Architecture
 
 ## When to Use
 

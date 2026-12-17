@@ -1,4 +1,4 @@
-# Generated files — Synthetic POSIX
+# Generated files — µOS++ IIIe Synthetic POSIX Architecture
 
 <!--
 DO NOT EDIT!

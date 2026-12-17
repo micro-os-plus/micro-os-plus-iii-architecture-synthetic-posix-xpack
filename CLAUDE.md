@@ -14,7 +14,7 @@ npm-packages-helper/templates/common/CLAUDE-liquid.md.
 
 ## Project Overview
 
-This is the **Synthetic POSIX** project, part of
+This is the **µOS++ IIIe Synthetic POSIX Architecture** project, part of
 µOS++.
 
 ## General

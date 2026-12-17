@@ -1,7 +1,7 @@
 {
-  "descriptiveName": "Synthetic POSIX",
-  "permalinkName": "micro-os-plus-iii-architecture-synthetic-posix",
-  "preferredName": "Synthetic POSIX",
+  "descriptiveName": "µOS++ IIIe Synthetic POSIX Architecture",
+  "permalinkName": "micro-os-plus-iii-architecture-synthetic-posix-xpack",
+  "preferredName": "µOS++ IIIe Synthetic POSIX Architecture",
   "githubActionsNodeVersions": [
     "24"
   ],

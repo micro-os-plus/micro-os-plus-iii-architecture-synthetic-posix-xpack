@@ -1,6 +1,6 @@
 ---
 name: github-commit
-description: 'Prepare and create a git commit in the Synthetic POSIX repository (micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack), following the project''s commit message conventions, and add the closing comment to the GitHub issue it fixes, if any. Use when the user asks to "commit", "make a commit", "commit the fix", or to write a commit message for the current changes.'
+description: 'Prepare and create a git commit in the µOS++ IIIe Synthetic POSIX Architecture repository (micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack), following the project''s commit message conventions, and add the closing comment to the GitHub issue it fixes, if any. Use when the user asks to "commit", "make a commit", "commit the fix", or to write a commit message for the current changes.'
 argument-hint: 'Optional: the GitHub issue number (#N), and whether the commit completes the issue'
 ---
 
@@ -12,7 +12,7 @@ in .github/skills/github-commit/project.md (this skill only);
 see .github/skills/README.md.
 -->
 
-# Commit — Synthetic POSIX
+# Commit — µOS++ IIIe Synthetic POSIX Architecture
 
 ## When to Use
 

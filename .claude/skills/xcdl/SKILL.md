@@ -1,6 +1,6 @@
 ---
 name: xcdl
-description: 'How xcdl-package.jsonc is used in the Synthetic POSIX project: which of their properties affect the generated CMakeLists.txt and meson.build files, and why a commented-out defaultDefine does not mean that a macro is disabled. Use when the user asks about xcdl or xcdl-package.jsonc, or when adding, removing, or renaming a source file, a public include folder, a compiler or linker option, or a dependency, or when a macro documented in xcdl-package.jsonc is discussed.'
+description: 'How xcdl-package.jsonc is used in the µOS++ IIIe Synthetic POSIX Architecture project: which of their properties affect the generated CMakeLists.txt and meson.build files, and why a commented-out defaultDefine does not mean that a macro is disabled. Use when the user asks about xcdl or xcdl-package.jsonc, or when adding, removing, or renaming a source file, a public include folder, a compiler or linker option, or a dependency, or when a macro documented in xcdl-package.jsonc is discussed.'
 argument-hint: 'Optional: the change to make to xcdl-package.jsonc, or the property or macro in question'
 ---
 
@@ -12,7 +12,7 @@ in .github/skills/xcdl/project.md (this skill only);
 see .github/skills/README.md.
 -->
 
-# xcdl — Synthetic POSIX
+# xcdl — µOS++ IIIe Synthetic POSIX Architecture
 
 ## When to Use
 

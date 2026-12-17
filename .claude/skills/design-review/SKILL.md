@@ -1,6 +1,6 @@
 ---
 name: design-review
-description: 'Review the design of the C++ API and implementation of the Synthetic POSIX project from its source code alone (headers and src/, ignoring the Doxygen comments): defects, usability for a new user (programs written from the manual and the public headers alone, and the compiler diagnostics of common mistakes), structure and layering, naming and consistency, simplicity, modern C++ usage, and suitability for embedded targets. Confirm suspected defects with probe programs. Each review is fresh (the earlier reports are not read); report the problems found in a new numbered report, each with a permanent number, and suggest improvements in the source files. Use when the user asks for a "design review", an "API review", an "API and code review", to "review the API", to "analyse the API design", or to review the design or implementation of the library (as a whole, or of a header or folder).'
+description: 'Review the design of the C++ API and implementation of the µOS++ IIIe Synthetic POSIX Architecture project from its source code alone (headers and src/, ignoring the Doxygen comments): defects, usability for a new user (programs written from the manual and the public headers alone, and the compiler diagnostics of common mistakes), structure and layering, naming and consistency, simplicity, modern C++ usage, and suitability for embedded targets. Confirm suspected defects with probe programs. Each review is fresh (the earlier reports are not read); report the problems found in a new numbered report, each with a permanent number, and suggest improvements in the source files. Use when the user asks for a "design review", an "API review", an "API and code review", to "review the API", to "analyse the API design", or to review the design or implementation of the library (as a whole, or of a header or folder).'
 argument-hint: 'Optional: header, file, or folder to review; defaults to include/ and src/'
 ---
 
@@ -12,7 +12,7 @@ in .github/skills/design-review/project.md (this skill only);
 see .github/skills/README.md.
 -->
 
-# Design Review — Synthetic POSIX
+# Design Review — µOS++ IIIe Synthetic POSIX Architecture
 
 ## When to Use
 

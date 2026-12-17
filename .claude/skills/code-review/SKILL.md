@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: 'Perform a thorough, uncompromising code review of the C++ sources, headers, and documentation of the Synthetic POSIX project (a path, a set of commits, or the whole repository): style, naming, documentation, conditional compilation, modern C++, correctness, and tests. Report the problems found in a new numbered report, each with a permanent number. Use when the user asks for a "code review", to "review the code", to "review changes", or to check a file, folder, or pull request for style, naming, documentation, and correctness issues.'
+description: 'Perform a thorough, uncompromising code review of the C++ sources, headers, and documentation of the µOS++ IIIe Synthetic POSIX Architecture project (a path, a set of commits, or the whole repository): style, naming, documentation, conditional compilation, modern C++, correctness, and tests. Report the problems found in a new numbered report, each with a permanent number. Use when the user asks for a "code review", to "review the code", to "review changes", or to check a file, folder, or pull request for style, naming, documentation, and correctness issues.'
 argument-hint: 'Optional: path, folder, or commit range to review; defaults to include/, src/, and tests/'
 ---
 
@@ -12,7 +12,7 @@ in .github/skills/code-review/project.md (this skill only);
 see .github/skills/README.md.
 -->
 
-# Code Review — Synthetic POSIX
+# Code Review — µOS++ IIIe Synthetic POSIX Architecture
 
 ## When to Use
 

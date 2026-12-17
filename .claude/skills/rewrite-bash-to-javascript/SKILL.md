@@ -1,6 +1,6 @@
 ---
 name: rewrite-bash-to-javascript
-description: 'Rewrite a bash/shell script (.sh) in the Synthetic POSIX project as an ES module Node.js script (.mjs), following the conventions of the create-javascript-mjs skill. Use when the user asks to "rewrite", "convert", "port", or "translate" a bash script into JavaScript/Node.js, or to replace a shell script with a .mjs equivalent.'
+description: 'Rewrite a bash/shell script (.sh) in the µOS++ IIIe Synthetic POSIX Architecture project as an ES module Node.js script (.mjs), following the conventions of the create-javascript-mjs skill. Use when the user asks to "rewrite", "convert", "port", or "translate" a bash script into JavaScript/Node.js, or to replace a shell script with a .mjs equivalent.'
 argument-hint: 'Path to the .sh script to convert, e.g. maintenance/scripts/<name>.sh'
 ---
 
@@ -12,7 +12,7 @@ in .github/skills/rewrite-bash-to-javascript/project.md (this skill only);
 see .github/skills/README.md.
 -->
 
-# Rewrite Bash Scripts to JavaScript — Synthetic POSIX
+# Rewrite Bash Scripts to JavaScript — µOS++ IIIe Synthetic POSIX Architecture
 
 ## When to Use
 
