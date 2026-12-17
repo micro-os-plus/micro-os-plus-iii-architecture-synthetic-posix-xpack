@@ -99,7 +99,7 @@ related to the new version:
 
 - select the `xpack-development` branch
 - commit all changes
-- `npm pack --dry-run` and check the content of the package, which
+- run `npm run npm-pack` and check the content of the package, which
   should list only `package.json`, `README.md`, `LICENSE`,
   `CHANGELOG.md`, `CMakeLists.txt`, `xcdl-package.jsonc`, and the
   `include/` and `src/` folders; if other files are listed, adjust `.npmignore`
