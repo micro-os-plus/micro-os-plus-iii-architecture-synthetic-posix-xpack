@@ -6,8 +6,18 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/issues)
 and close existing issues and pull requests.
 
+## 2026-12-17
+
+- f8815b3 regenerate top commons
+- 58b5041 regenerate top commons
+- 1333a4a rename the package to include architecture
+- 9228f0e regenerate top commons
+
 ## 2026-12-16
 
+- 49083c4 CHANGELOG: fix the issues link
+- 480b5b1 CHANGELOG: update
+- 206c197 regenerate top commons
 - c20c3fb prepare the next release
 - 12b568e regenerate top commons
 - 5172394 cmake template: put message() on its own line

@@ -84,10 +84,11 @@ related to the new version:
 
 ### Update `CHANGELOG.md`
 
-- run `npm run git-log`, and add to `CHANGELOG.md` the commits more
-  recent than the latest one already listed, as `* <hash> <subject>`
-  items, under a `## <date>` heading
-- check if all previous fixed issues are in; edit the items if needed
+- run `npm run update-changelog`, which adds to `CHANGELOG.md` the
+  commits more recent than the latest one already listed, as
+  `- <hash> <subject>` items, under a `## <date>` heading
+- open the `CHANGELOG.md` file, and check if all previous fixed
+  issues are in; edit the items if needed
 - commit with a message like _prepare v2.0.0_
 
 ### Push changes
