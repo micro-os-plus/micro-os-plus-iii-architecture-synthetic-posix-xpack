@@ -17,10 +17,11 @@ GNU/Linux). It is a submodule of the µOS++ IIIe Suite
 its `.claude/project.md`.
 
 - There are two implementations of the port, and an application uses exactly
-  one of them: `posix/` (the default one, one host thread for each thread,
-  preemptive), and `libucontext/` (the previous one, cooperative, kept as a
-  reference). Each has its own `include/cmsis-plus/rtos/port/*.h` and
-  `src/rtos/os-core.cpp`; `src/diag/trace-posix.cpp` is common.
+  one of them: the one in the top `include/` and `src/` (the default one, one
+  host thread for each thread, preemptive), and `libucontext/` (the previous
+  one, cooperative, kept as a reference). Each has its own
+  `include/cmsis-plus/rtos/port/*.h` and `src/rtos/os-core.cpp`;
+  `src/diag/trace-posix.cpp` is common.
 - The contract with the RTOS is declared in the `os::rtos::port`
   namespace, in `include/cmsis-plus/rtos/os-decls.h` of the RTOS; a
   change on either side is checked against the other, committed
@@ -31,7 +32,8 @@ its `.claude/project.md`.
 
 ## Layout
 
-- `posix/` — the default implementation:
+- `include/` and `src/` — the default implementation; the paths are those of
+  2.0.0, so that the existing projects do not have to change them:
   - `include/cmsis-plus/rtos/port/` — the headers the core includes by fixed
     path: `os-c-decls.h` (the C types), `os-decls.h` (the C++ types, the
     stack sizes, the signal numbers, `OS_HAS_PORT_CONTEXT_DESTROY`), and

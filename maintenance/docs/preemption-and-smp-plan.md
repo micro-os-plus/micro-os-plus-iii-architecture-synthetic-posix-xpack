@@ -1,7 +1,7 @@
 # Preemption and SMP on the synthetic POSIX port — design plan
 
-Status: phase 1 (single-core, preemptive) is implemented in the `posix`
-folder, and validated (phase 2); the SMP phases are proposals. Written
+Status: phase 1 (single-core, preemptive) is implemented in the top `include`
+and `src` folders, and validated (phase 2); the SMP phases are proposals. Written
 2026-10-01, updated 2026-12-18. The differences between this plan and the
 implementation are in [Phase 1, as implemented](#phase-1-as-implemented), the
 analysis of other systems in
@@ -792,7 +792,7 @@ The size of the change, in the current sources:
 
 | What                             | Where                                                                                                              |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `current_thread_`                | 10 lines in the core, 11 in the Cortex-M port, 6 in `posix`, 8 in `libucontext`                                    |
+| `current_thread_`                | 10 lines in the core, 11 in the Cortex-M port, 6 in the default POSIX one, 8 in `libucontext`                      |
 | `interrupts::critical_section`   | 86 lines in the core                                                                                               |
 | `scheduler::critical_section`    | 53 lines in the core                                                                                               |
 | Global state, to become per core | the current and the idle threads, `lock_state`, `is_reschedule_pending`, `switch_timestamp_`, and `signal_nesting` |
@@ -917,9 +917,9 @@ difficult to separate later.
 
 - Add the SMP kernel, starting from the commits of the fork, with the
   differences listed above, each reviewed as a separate change.
-- Add the port API to the Cortex-M and `posix` ports, with the trivial
-  single-core versions. The `libucontext` implementation remains single-core, and
-  must refuse to compile with more cores.
+- Add the port API to the Cortex-M and the default POSIX ports, with the
+  trivial single-core versions. The `libucontext` implementation remains
+  single-core, and must refuse to compile with more cores.
 - Build all the existing tests with SMP enabled and one core, on the host, with
   the sanitizers, and on QEMU.
 

@@ -121,6 +121,18 @@ Applications must include both.
 The **micro-os-plus-iii-architecture-synthetic-posix** source library is fully functional
 on macOS and GNU/Linux.
 
+### Upgrading from 2.0.0
+
+The default implementation is new, but its files have the same paths as in
+2.0.0, so the include folders and the source files of the applications do not
+change. Note that:
+
+- the scheduler is now preemptive, and the thread stacks must have at least
+  256 KiB;
+- `libucontext` is no longer needed;
+- the projects which add the whole package folder to the build must exclude
+  the `libucontext` folder, which has the previous implementation.
+
 ### Upgrading from 1.x
 
 Version 2.0.0 renames the CMake target `micro-os-plus::iii-posix-arch`
@@ -153,8 +165,8 @@ For other build systems, consider the following details:
 The package includes two implementations of the port; an application uses
 exactly one of them:
 
-- the default one, in the `posix` folder, runs each µOS++ thread on its own
-  host thread (pthread), and supports preemption;
+- the default one, in the top `include` and `src` folders, runs each µOS++
+  thread on its own host thread (pthread), and supports preemption;
 - the previous one, in the `libucontext` folder, runs all threads on a single
   host thread, as user contexts, and is cooperative only; it is kept as a
   reference.
@@ -163,14 +175,14 @@ exactly one of them:
 
 The following folders should be passed to the compiler during the build:
 
-- `posix/include`, or `libucontext/include`
+- `include`, or `libucontext/include`
 
 #### Source files
 
 The source files to be added to the build are:
 
 - `src/diag/trace-posix.cpp`
-- `posix/src/rtos/os-core.cpp`, or `libucontext/src/rtos/os-core.cpp`
+- `src/rtos/os-core.cpp`, or `libucontext/src/rtos/os-core.cpp`
 
 #### Preprocessor definitions
 

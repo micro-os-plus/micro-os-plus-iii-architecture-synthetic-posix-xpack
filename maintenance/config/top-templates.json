@@ -3,9 +3,9 @@
   "permalinkName": "micro-os-plus-iii-architecture-synthetic-posix-xpack",
   "preferredName": "µOS++ IIIe Synthetic POSIX Architecture",
   "clangFormatPatterns": [
+    "include/**/*.{cpp,c,h}",
     "src/**/*.{cpp,c,h}",
-    "libucontext/**/*.{cpp,c,h}",
-    "posix/**/*.{cpp,c,h}"
+    "libucontext/**/*.{cpp,c,h}"
   ],
   "githubActionsNodeVersions": [
     "24"

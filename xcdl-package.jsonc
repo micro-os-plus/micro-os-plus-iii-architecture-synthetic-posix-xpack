@@ -24,11 +24,11 @@
       "display": "µOS++ IIIe synthetic POSIX architecture",
       "description": "The synthetic POSIX architecture definitions, with one host thread for each µOS++ thread",
       "publicIncludeFolders": [
-        "posix/include"
+        "include"
       ],
       "sourceFiles": [
         "src/diag/trace-posix.cpp",
-        "posix/src/rtos/os-core.cpp"
+        "src/rtos/os-core.cpp"
       ],
       "implementedInterfaces": [
         "micro-os-plus.iii.architecture"

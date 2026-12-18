@@ -102,7 +102,8 @@ related to the new version:
 - run `npm run npm-pack` and check the content of the package, which
   should list only `package.json`, `README.md`, `LICENSE`,
   `CHANGELOG.md`, `CMakeLists.txt`, `xcdl-package.jsonc`, and the
-  `include/` and `src/` folders; if other files are listed, adjust `.npmignore`
+  `include/`, `src/`, and `libucontext/` folders; if other files are listed,
+  adjust `.npmignore`
 - `npm version 2.0.0`
 - the `postversion` npm script should push to origin and update tags
 
