@@ -84,7 +84,7 @@ add_library (
 
 target_include_directories (
   micro-os-plus-iii-architecture-synthetic-posix-public-interface
-  INTERFACE "include"
+  INTERFACE "libucontext/include"
 )
 
 # The private part: the sources, and the definitions used only to compile
@@ -96,7 +96,7 @@ add_library (
 
 target_sources (
   micro-os-plus-iii-architecture-synthetic-posix-private-interface
-  INTERFACE "src/diag/trace-posix.cpp" "src/rtos/os-core.cpp"
+  INTERFACE "src/diag/trace-posix.cpp" "libucontext/src/rtos/os-core.cpp"
 )
 
 # The full interface library: the public and the private parts, and the full

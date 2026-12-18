@@ -9,11 +9,11 @@
       "display": "µOS++ IIIe synthetic POSIX architecture",
       "description": "The synthetic POSIX architecture definitions",
       "publicIncludeFolders": [
-        "include"
+        "libucontext/include"
       ],
       "sourceFiles": [
         "src/diag/trace-posix.cpp",
-        "src/rtos/os-core.cpp"
+        "libucontext/src/rtos/os-core.cpp"
       ],
       "implementedInterfaces": [
         "micro-os-plus.iii.architecture"
