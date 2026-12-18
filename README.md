@@ -140,35 +140,50 @@ repository to be split into multiple separate source code libraries.
 The project is written in C/C++ and it is expected
 to be used in C and C++ projects.
 
-The source code was compiled with GCC 11-14 and clang 13-19 (on macOS
-and GNU/Linux), and should be warning free.
+The source code was compiled with GCC 11-15 (on GNU/Linux) and clang 17-21
+(on macOS), and should be warning free.
 
 To ease the integration of this package into user projects, there
 are already made CMake configuration files (see below).
 
 For other build systems, consider the following details:
 
+#### Implementations
+
+The package includes two implementations of the port; an application uses
+exactly one of them:
+
+- the default one, in the `posix` folder, runs each µOS++ thread on its own
+  host thread (pthread), and supports preemption;
+- the previous one, in the `libucontext` folder, runs all threads on a single
+  host thread, as user contexts, and is cooperative only; it is kept as a
+  reference.
+
 #### Include folders
 
 The following folders should be passed to the compiler during the build:
 
-- `include`
+- `posix/include`, or `libucontext/include`
 
 #### Source files
 
 The source files to be added to the build are:
 
 - `src/diag/trace-posix.cpp`
-- `src/rtos/os-core.cpp`
+- `posix/src/rtos/os-core.cpp`, or `libucontext/src/rtos/os-core.cpp`
 
 #### Preprocessor definitions
 
-- `OS_INCLUDE_LIBUCONTEXT`, to use the context functions from
+- `OS_BOOL_RTOS_SCHEDULER_PREEMPTIVE=false`, optional, to run the default
+  implementation in cooperative mode;
+- `OS_INCLUDE_LIBUCONTEXT`, only for the `libucontext` implementation, to use
+  the context functions from
   [libucontext](https://github.com/xpack-3rd-party/libucontext-xpack)
   (recommended; this is what the tests use); usually defined in
   `<cmsis-plus/os-app-config.h>`;
-- otherwise, `_XOPEN_SOURCE=700L` (or `600L`), required by the system
-  `<ucontext.h>` (deprecated by POSIX; this configuration is not tested).
+- otherwise, for the `libucontext` implementation, `_XOPEN_SOURCE=700L` (or
+  `600L`), required by the system `<ucontext.h>` (deprecated by POSIX; this
+  configuration is not tested).
 
 #### Compiler options
 
@@ -179,7 +194,8 @@ The source files to be added to the build are:
 
 - the µOS++ IIIe portable part, `@micro-os-plus/micro-os-plus-iii-rtos`
   (the CMake target `micro-os-plus::iii-rtos`);
-- with `OS_INCLUDE_LIBUCONTEXT`, `@xpack-3rd-party/libucontext`
+- for the `libucontext` implementation, with `OS_INCLUDE_LIBUCONTEXT`,
+  `@xpack-3rd-party/libucontext`
   (the CMake target `xpack-3rd-party::libucontext-x86` or
   `xpack-3rd-party::libucontext-arm64`, according to the processor).
 
@@ -203,6 +219,9 @@ target_link_libraries(your-target PRIVATE
 )
 ```
 
+To use the `libucontext` implementation, link
+`micro-os-plus::iii-architecture-synthetic-posix-libucontext` instead.
+
 ### Examples
 
 - none
@@ -213,34 +232,63 @@ target_link_libraries(your-target PRIVATE
 
 ### Limitations
 
-The port runs µOS++ as a plain process, with the RTOS threads as
-`ucontext` contexts and the interrupts simulated with signals:
+The port runs µOS++ as a plain process, with the interrupts simulated with
+signals.
+
+For both implementations:
+
+- the tick processing, the timer callbacks and any other code called from
+  interrupts run inside a signal handler, so they may call only
+  async-signal-safe functions (not, for example, `printf()` or
+  `malloc()`; see
+  [micro-os-plus-iii#139](https://github.com/micro-os-plus/micro-os-plus-iii/issues/139));
+- code that simulates other interrupts must increment `signal_nesting`
+  around its handlers, so that the RTOS sees them in handler mode; signals
+  are not necessary, the handlers can also be called directly, in an
+  interrupts critical section (as the CMSIS RTOS validator does);
+- the signal handlers run on the stack of the interrupted thread, so
+  each thread stack must also have room for a signal frame;
+- the timing is that of a host process: when the host delays the process
+  for more than a tick, the delayed ticks are lost, and `sysclock`, the tick
+  based timeouts and timers, and `rtclock` (derived from the tick) run
+  slower than real time; `hrclock` follows real time. The lost ticks are not
+  compensated, so each signal processes exactly one tick, as a real tick
+  interrupt does.
+
+For the default implementation:
+
+- the signals `SIGALRM` (the system tick) and `SIGVTALRM` (the context
+  switch) are reserved;
+- the signals mask must be changed only with `pthread_sigmask()`;
+  `sigprocmask()` is not specified in a process with multiple threads, and
+  on macOS it changes the masks of all of them;
+- the handlers of the signals used to simulate other interrupts must block
+  `SIGALRM` and `SIGVTALRM` (in `sa_mask`);
+- only one thread runs at any time; if it blocks in a host system call
+  (for example `read()` or `sleep()`), no other µOS++ thread runs;
+- with preemption, a thread can be suspended inside a C library function
+  that holds an internal lock (for example in `malloc()` or `printf()`); if
+  a thread with a higher priority needs the same lock, it blocks on the
+  host, and the process hangs, since the owner of the lock is not resumed.
+  Threads with different priorities that use such functions must protect
+  them with a µOS++ mutex, or with a scheduler critical section;
+- a thread cannot destroy itself with `kill()`; the process is aborted
+  with a message. Use `this_thread::exit()`;
+- when a thread is terminated or destroyed, the destructors of the objects
+  on its stack are not called, as on the embedded ports;
+- the minimum and the default stack sizes are 256 KiB, since the stacks are
+  used by host threads.
+
+For the `libucontext` implementation:
 
 - the scheduler is cooperative (non-preemptive): a thread made ready
   by an interrupt (for example by the system tick) runs when the
   running thread next calls the RTOS (yields, waits, or releases a
   resource);
-- the system tick is the `SIGALRM` signal (`setitimer()`); the tick
-  processing, the timer callbacks and any other code called from
-  interrupts run inside a signal handler, so they may call only
-  async-signal-safe functions (not, for example, `printf()` or
-  `malloc()`; see
-  [micro-os-plus-iii#139](https://github.com/micro-os-plus/micro-os-plus-iii/issues/139));
-- code that simulates other interrupts with signals must increment
-  `signal_nesting` around its handlers, so that the RTOS sees them in
-  handler mode (as the CMSIS RTOS validator does with `SIGUSR1`);
-- the signal handlers run on the stack of the interrupted thread, so
-  each thread stack must also have room for a signal frame (the
-  minimum stack size is 32 KiB);
-- the timing is that of a host process: the system tick is the
-  `SIGALRM` signal, which does not queue, so when it is delayed (by the
-  host scheduling or, on macOS, by timer coalescing on an idle host)
-  the delayed ticks are lost, and `sysclock`, the tick based timeouts
-  and timers, and `rtclock` (derived from the tick) run slower than
-  real time; about 8% slower was measured on an idle macOS host, no
-  loss on GNU/Linux or on a busy macOS host; `hrclock` follows real
-  time. The lost ticks are not compensated, so each signal processes
-  exactly one tick, as a real tick interrupt does.
+- the system tick is the `SIGALRM` signal, generated by `setitimer()`; on an
+  idle macOS host about 8% of the ticks were lost, because of the timer
+  coalescing, and none on GNU/Linux or on a busy macOS host;
+- the minimum stack size is 32 KiB.
 
 ### Tests
 

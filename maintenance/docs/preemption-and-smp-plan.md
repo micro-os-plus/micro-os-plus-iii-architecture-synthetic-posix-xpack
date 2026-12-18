@@ -1,6 +1,13 @@
 # Preemption and SMP on the synthetic POSIX port — design plan
 
-Status: proposal, not implemented. Written 2026-10-01.
+Status: phase 1 (single-core, preemptive) is implemented in the `posix`
+folder, and validated (phase 2); the SMP phases are proposals. Written
+2026-10-01, updated 2026-12-18. The differences between this plan and the
+implementation are in [Phase 1, as implemented](#phase-1-as-implemented), the
+analysis of other systems in
+[Other RTOSes on a native host](#other-rtoses-on-a-native-host), and the steps
+towards SMP in
+[Next steps](#next-steps-adding-smp-to-µos-iiie).
 
 ## Goal
 
@@ -16,10 +23,10 @@ later work can refer to it.
 
 The port must run on:
 
-| OS | x86_64 | aarch64 | riscv64 |
-| --- | --- | --- | --- |
-| GNU/Linux | yes | yes | yes |
-| macOS | yes | yes (Apple Silicon) | n/a |
+| OS        | x86_64 | aarch64             | riscv64 |
+| --------- | ------ | ------------------- | ------- |
+| GNU/Linux | yes    | yes                 | yes     |
+| macOS     | yes    | yes (Apple Silicon) | n/a     |
 
 Windows is out of scope; it will get a separate port. The kernel-side
 port API must therefore not assume POSIX signals (see
@@ -33,7 +40,10 @@ Design constraints derived from this scope:
   used, or the differences must be confined to small `__APPLE__` /
   `__linux__` blocks (see [Platform-specific notes](#platform-specific-notes)).
 
-## Current implementation
+## The libucontext implementation
+
+This is the implementation that preceded the plan, now in the `libucontext`
+folder.
 
 - Each µOS++ thread is a `ucontext` built on the thread's µOS++ stack
   (`port::context::create()`), using either the native POSIX functions or
@@ -84,13 +94,13 @@ Estimated size: 100–200 lines, mostly in `src/rtos/os-core.cpp`.
 
 ### Problems
 
-| Issue | Severity | Mitigation |
-| --- | --- | --- |
-| libc is not reentrant across switches: a thread preempted inside `malloc`/`printf`/trace holds a libc lock owned by the single host thread; the next thread taking it deadlocks (glibc) or aborts (macOS `os_unfair_lock`). | High | Lock the scheduler (or block the signal) around port libc calls (trace, default allocator); document the risk for application code. |
-| `swapcontext`/`setcontext` from a signal handler is undefined behaviour in POSIX. | Medium (formal) | Works in practice with glibc and libucontext. |
-| The signal mask must travel with each context. | Medium | Keep the `libucontext_posix_*` variants; in `context::create()` explicitly clear `SIGALRM` from `uc_sigmask`, since `getcontext()` copies the mask active at creation time. |
-| Signal frames on thread stacks (larger on aarch64 Linux with SVE). | Low | The 32 KiB minimum is sufficient. |
-| Blocking system calls still block the whole process. | Unchanged | — |
+| Issue                                                                                                                                                                                                                       | Severity        | Mitigation                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| libc is not reentrant across switches: a thread preempted inside `malloc`/`printf`/trace holds a libc lock owned by the single host thread; the next thread taking it deadlocks (glibc) or aborts (macOS `os_unfair_lock`). | High            | Lock the scheduler (or block the signal) around port libc calls (trace, default allocator); document the risk for application code.                                         |
+| `swapcontext`/`setcontext` from a signal handler is undefined behaviour in POSIX.                                                                                                                                           | Medium (formal) | Works in practice with glibc and libucontext.                                                                                                                               |
+| The signal mask must travel with each context.                                                                                                                                                                              | Medium          | Keep the `libucontext_posix_*` variants; in `context::create()` explicitly clear `SIGALRM` from `uc_sigmask`, since `getcontext()` copies the mask active at creation time. |
+| Signal frames on thread stacks (larger on aarch64 Linux with SVE).                                                                                                                                                          | Low             | The 32 KiB minimum is sufficient.                                                                                                                                           |
+| Blocking system calls still block the whole process.                                                                                                                                                                        | Unchanged       | —                                                                                                                                                                           |
 
 ### Why it does not extend to SMP
 
@@ -113,13 +123,13 @@ migration, which defeats the purpose of SMP.
 
 ## Other alternatives considered
 
-| Option | Verdict |
-| --- | --- |
-| Native `ucontext` | Deprecated, removed from POSIX.1-2008; glibc performs a `sigprocmask` system call on every switch; availability on macOS arm64 not verified. |
-| libucontext (current) | Small, portable, consistent; fine for the single-core cooperative port. |
-| Hand-written assembly switch (Boost.Context `fcontext` style) | Fastest, but 5 ABI variants (x86_64/aarch64 on Linux and macOS, riscv64 on Linux) to maintain, and it has the same TLS/libc problems. |
-| `sigsetjmp`/`siglongjmp` + `sigaltstack` (GNU Pth) | Fragile; rejected by glibc `_FORTIFY_SOURCE` checks. |
-| **One host pthread per µOS++ thread** (FreeRTOS POSIX/Linux port style) | **Selected.** |
+| Option                                                                  | Verdict                                                                                                                                      |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Native `ucontext`                                                       | Deprecated, removed from POSIX.1-2008; glibc performs a `sigprocmask` system call on every switch; availability on macOS arm64 not verified. |
+| libucontext (current)                                                   | Small, portable, consistent; fine for the single-core cooperative port.                                                                      |
+| Hand-written assembly switch (Boost.Context `fcontext` style)           | Fastest, but 5 ABI variants (x86_64/aarch64 on Linux and macOS, riscv64 on Linux) to maintain, and it has the same TLS/libc problems.        |
+| `sigsetjmp`/`siglongjmp` + `sigaltstack` (GNU Pth)                      | Fragile; rejected by glibc `_FORTIFY_SOURCE` checks.                                                                                         |
+| **One host pthread per µOS++ thread** (FreeRTOS POSIX/Linux port style) | **Selected.**                                                                                                                                |
 
 ## Option B — one host pthread per µOS++ thread (selected)
 
@@ -180,7 +190,7 @@ pointer set when a thread is dispatched on a core).
 
 ### Interrupts and critical sections
 
-- *Local interrupt disable* (per core) = `pthread_sigmask()` on the thread
+- _Local interrupt disable_ (per core) = `pthread_sigmask()` on the thread
   currently running on that core, blocking the tick and IPI signals.
   This gives real per-core semantics. The current `sigprocmask()` calls
   must be replaced, since its behaviour in a multi-threaded process is
@@ -191,7 +201,7 @@ pointer set when a thread is dispatched on a core).
   sent to a specific thread with `pthread_kill()`; process-directed
   signals (such as the current `setitimer()`/`SIGALRM`) can be delivered
   to any thread that does not block them.
-- *Cross-core kernel lock* = spinlock based on `std::atomic` (lock-free
+- _Cross-core kernel lock_ = spinlock based on `std::atomic` (lock-free
   atomics are safe in signal handlers).
 - Kernel critical section = local interrupt disable + kernel spinlock.
 
@@ -239,6 +249,62 @@ around libc calls.
   `SIG_RESUME`); real-time signals are not available on macOS, so use
   `SIGALRM`/`SIGUSR1`/`SIGUSR2` or similar, and document them as reserved.
 - Execution is non-deterministic between runs.
+
+## Phase 1, as implemented
+
+The implementation follows Option B, with one core, except for the points
+below.
+
+- **Parking uses a mutex and a condition variable in each thread context**,
+  not a resume signal. Both signal based solutions were tried, and failed:
+  - with `sigwait()`, on macOS, a parked thread may consume a signal that
+    was sent with `pthread_kill()` to another thread; the other thread is
+    then never resumed;
+  - with `sigsuspend()`, the programs built with ThreadSanitizer hang on
+    macOS, with all signals blocked in the running thread; the cause was not
+    determined.
+
+  `pthread_cond_wait()` is not in the POSIX list of async-signal-safe
+  functions. It is nevertheless safe here, since the objects are private to
+  the port, and are used only with the signals blocked, so a handler never
+  interrupts code that uses the same objects.
+
+- **Two signals are used**: `SIGALRM` for the tick, and `SIGVTALRM` for the
+  context switch. The second one has the role of the Cortex-M PendSV
+  exception: `reschedule()` sends it to the current thread, and since it is
+  blocked in the critical sections and in the handlers, the switch is
+  performed when the mask is restored. Therefore the switches requested by
+  threads and those requested by handlers use the same path.
+- **`pthread_exit()` is not used.** On GNU/Linux it unwinds the stack, which
+  would run the destructors of a killed thread, and would abort in the
+  `catch (...)` blocks. The thread returns from its entry function, with
+  `siglongjmp()`.
+- **The core has an optional hook**, `port::context::destroy()`, enabled by
+  `OS_HAS_PORT_CONTEXT_DESTROY`, called before the stack of a destroyed
+  thread is checked and deallocated. The ports that do not define the macro
+  are not affected.
+- **A pending tick is never attached to a thread.** `is_tick_pending` is
+  global; a tick sent to a thread that is no longer running is sent again by
+  the thread that starts to run, and the late signal is ignored.
+- **ThreadSanitizer queues the signals**, and calls their handlers at the
+  next intercepted function, even if the signals were blocked in the
+  meantime. In these builds the switch handler first processes the queued
+  signals, otherwise a tick could run in the middle of a context switch.
+- **The stacks are at least 256 KiB**, above the `PTHREAD_STACK_MIN` of
+  aarch64 GNU/Linux (128 KiB).
+
+Phase 2, the validation, was done on 2026-12-18 with `rtos-apis`, `unit`,
+`mutex-stress`, and `cmsis-os-validator`; all pass:
+
+| Host              | Compilers (debug and release) | Cooperative, ASan, TSan |
+| ----------------- | ----------------------------- | ----------------------- |
+| macOS x86_64      | Apple clang 17, clang 17-21   | Apple clang 17          |
+| GNU/Linux aarch64 | GCC 11-15                     | GCC 13                  |
+
+ThreadSanitizer reported no data races. The AddressSanitizer reports are
+all in FatFs and in the test sources, and occur with the `libucontext`
+implementation too. Not tested: macOS arm64, GNU/Linux x86_64, riscv64, and
+clang on GNU/Linux.
 
 ## Platform-specific notes
 
@@ -330,47 +396,623 @@ duplicating the kernel work:
 - Keep the POSIX-specific code in this repository; do not add `_WIN32`
   branches here.
 
+## Other RTOSes on a native host
+
+This section analyses how the open source RTOSes that are the most relevant
+for this port run on a native host, with one core and with SMP. The last
+subsections compare their solutions with the ones used here.
+
+Method and limits: the analysis is based on reading the sources of the host
+ports, at the commits listed below; none of these ports was built or run. The
+statements about failures are those made by the sources or by the
+documentation of each project, unless noted.
+
+| System              | Commit                 | Date                   | Licence    | Files                                                                 |
+| ------------------- | ---------------------- | ---------------------- | ---------- | --------------------------------------------------------------------- |
+| FreeRTOS-Kernel     | `c47de1b5`             | 2026-12-01             | MIT        | `portable/ThirdParty/GCC/Posix`                                       |
+| RIOT                | `766adc70`             | 2026-12-18             | LGPL-2.1   | `cpu/native`                                                          |
+| Zephyr              | `06006cac`             | 2026-12-18             | Apache-2.0 | `arch/posix`, `boards/native`, `scripts/native_simulator`             |
+| Apache NuttX        | `0fa906b8`             | 2026-12-18             | Apache-2.0 | `arch/sim`                                                            |
+| Eclipse ThreadX     | `b2868c3d`             | 2026-11-01             | MIT        | `ports/linux`, `ports_smp/linux`                                      |
+| Apache Mynewt       | `25d1a260`             | 2026-12-17             | Apache-2.0 | `kernel/sim`                                                          |
+| RT-Thread           | `310cafd2`             | 2026-12-18             | Apache-2.0 | `libcpu/sim/posix`, `bsp/simulator`                                   |
+| µC/OS-III, µC/CPU   | `5b3f0885`, `ae5796e2` | 2026-12-15, 2021-05-19 | Apache-2.0 | `Ports/POSIX`, `POSIX/GNU`                                            |
+| ChibiOS             | `fd2e59c3`             | 2026-05-31             | GPL-3.0    | `os/common/ports/SIMIA32`, `os/hal/ports/simulator`                   |
+| µOS++ IIIe SMP fork | `d75552cd`, `3528a91`  | 2026-11-13, 2026-12-04 | MIT        | `dan-maio/micro-os-plus-iii`, `dan-maio/micro-os-plus-iii-posix-arch` |
+
+No code was taken from these projects. The RIOT and ChibiOS licences would
+not allow it in an MIT project.
+
+### Three models
+
+| Model                                          | Host threads                                    | Used by                                                                  |
+| ---------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| **1:1**, a host thread for each RTOS thread    | one per thread, all but the running ones parked | FreeRTOS, RIOT, Zephyr, ThreadX, RT-Thread, µC/OS-III, and this port     |
+| **N:1**, all contexts on one host thread       | one                                             | Mynewt, ChibiOS, NuttX without SMP, and our `libucontext` implementation |
+| **M:N**, a host thread for each simulated core | one per core                                    | NuttX with SMP, and the µOS++ IIIe SMP fork                              |
+
+### Single core
+
+#### FreeRTOS
+
+- Each task is a pthread, parked on its own event (a mutex, a condition
+  variable, and a flag). The pthreads use **default host stacks**; the task
+  stack holds only the port data, so its size and its high water mark say
+  nothing about the real usage.
+- A tick pthread sends `SIGALRM` to the thread of the current task, then
+  sleeps with `usleep()` for one period. The tick therefore drifts, by the
+  time spent outside the sleep. The current task is read without a lock, so
+  the signal can reach a task that was just switched out, where it stays
+  pending, and is processed late.
+- The switch is made inside the signal handler, with all signals blocked.
+  A yield from a thread does not use a signal; it switches directly, in a
+  critical section.
+- Deletion uses `pthread_cancel()` and `pthread_join()`.
+- The documentation warns that a task preempted in the host C library may
+  hold a lock that blocks the others, and restricts the use of `printf()`.
+
+#### RIOT
+
+- RIOT used `ucontext` for many years, and moved to pthreads in October 2026
+  (commit `42c51670`), the same step as the one described in this plan.
+- The host thread is created when the RIOT thread is first scheduled, on the
+  RIOT stack. A switched out thread parks in `read()` on its own **pipe**;
+  both `read()` and `write()` are async-signal-safe, unlike the condition
+  variable functions used by FreeRTOS and by this port.
+- Interrupts are process-directed signals. The handler writes the signal
+  number into a pipe, and runs the simulated interrupts at once only if the
+  thread owns the CPU, the interrupts are enabled, and it is **not inside a
+  host call**. The wrappers of `malloc()`, `free()`, `read()`, `write()`, and
+  of the stdio functions maintain the counter used for the last condition,
+  and run the deferred interrupts when the call returns.
+- It is the only one of the preemptive ports which prevents, and not only
+  documents, the host lock hazard. The price is a layer of wrappers, resolved
+  with `dlsym()`.
+- A finished thread returns to the entry function with `longjmp()`, as in this
+  port, and is joined by the next owner of the CPU.
+- macOS is not supported.
+
+#### Zephyr (`native_sim`)
+
+- Each thread is a pthread, parked on a semaphore. Only one pthread runs at a
+  time, either a Zephyr thread or the one of the simulated hardware.
+- There are **no asynchronous interrupts**. The documentation describes it as
+  a CPU with an infinitely fast clock: no time passes while the code runs, and
+  the interrupts arrive only when the CPU sleeps, or when the code unmasks
+  them. A loop which waits for an interrupt never ends.
+- The runs are deterministic, do not depend on the host load, and can be much
+  faster than real time. The price is stated clearly: the port "is not meant
+  to, and could not possibly help debug races" between hardware and software.
+- The host lock hazard does not exist, since a thread is never interrupted
+  inside a host call.
+- The pthreads use their own host stacks, so the stack checks are not
+  supported. macOS is documented as not working.
+
+#### Apache NuttX (`sim`)
+
+- All tasks run on one host thread; the contexts are saved and restored by its
+  own code, in the manner of `setjmp()`, with variants for each architecture
+  and ABI.
+- The simulated interrupts are signals. By default the tick is generated by
+  the idle loop, so a task which does not block is not preempted; an option
+  generates it with a host timer and `SIGALRM`, with absolute deadlines, and an
+  adjustable ratio between the simulated and the real time.
+- NuttX has its own C library, so the simulated code rarely enters the one of
+  the host; the host functions are called through `host_uninterruptible()`,
+  which blocks the signals.
+- The AddressSanitizer is supported, with annotations at each switch.
+  macOS is supported, with a timer based on `libdispatch`.
+
+#### Eclipse ThreadX
+
+- Each thread is a pthread, with its own host stack. A separate scheduler
+  pthread selects the threads; when none is ready, it polls each 200 µs.
+- A running thread is preempted from outside: the scheduler sends it
+  `SIGUSR1`, waits for the confirmation, and the handler remains in
+  `sigsuspend()` until it receives `SIGUSR2`. The voluntary suspensions use a
+  semaphore, so there are two ways of being suspended, and the scheduler must
+  know which one applies.
+- The process is pinned to one host core (`TX_LINUX_MULTI_CORE`, whose name
+  suggests the opposite), to prevent "unintended behavior when threads execute
+  simultaneously". The threads have real-time priorities, which need
+  privileges.
+- The interrupts are disabled by locking one host mutex. A thread can be
+  suspended while waiting for this mutex, and then loses the wake-up. The
+  recent workaround replaces the lock with a timed one, retried each
+  millisecond.
+- GNU/Linux only.
+
+#### Apache Mynewt
+
+- All tasks run on one host thread, and are switched with `sigsetjmp()` and
+  `siglongjmp()`; a small assembly file sets the initial stack.
+- With `MCU_NATIVE_USE_SIGNALS` (the default), the tick is `SIGALRM`, and a
+  switch is requested with `kill()` and `SIGURG`, chosen because debuggers do
+  not stop on it. The handler of a blocked signal runs when the critical
+  section ends, as for our `SIGVTALRM`. The port switches inside the handler,
+  and the risks of deadlock and corruption in the host library are documented.
+  Without this option, the ticks are processed only in the idle task, and the
+  port is cooperative.
+- `sim_tick()` computes the number of elapsed ticks from the monotonic clock,
+  so the **lost ticks are compensated**. It is the only one of the studied
+  ports with periodic signals which does this.
+- The idle task is tickless.
+
+#### RT-Thread
+
+- The code dates from 2013. Each thread is a detached pthread, with a default
+  host stack. The main thread waits for `SIGALRM` with `sigwait()`, and runs
+  the tick.
+- The interrupts are disabled by locking a recursive host mutex. The tick uses
+  `pthread_mutex_trylock()`; when the kernel is in a critical section, the
+  **tick is dropped**.
+- A thread is preempted from the main thread, with `SIGUSR1`, whose handler
+  waits in `sigwait()` for `SIGUSR2`; the main thread spins until it sees the
+  thread suspended.
+- The comments acknowledge that the last statement of a thread,
+  `pthread_exit()`, is never reached, so each terminated thread leaks its host
+  thread.
+
+#### µC/OS-III
+
+- Each task is a pthread with a semaphore, created with the `SCHED_RR` policy;
+  the program exits if the real-time priority limit is not "unlimited".
+- The interrupts are pthreads with the highest priority, which add a node to
+  a queue protected by a mutex, then send `SIGURG` to the **process**. The node
+  is allocated with `malloc()`, and released with `free()` in the handler, where
+  neither is async-signal-safe.
+- The tick uses relative sleeps, and the sources print a warning that the
+  accuracy cannot be maintained above 100 Hz.
+- It uses `SYS_gettid` and a glibc specific field, so it is limited to
+  GNU/Linux. The POSIX part of µC/CPU was not changed since 2021.
+
+#### ChibiOS
+
+- All threads run on one host thread, switched by a few lines of **32-bit x86
+  assembly**. The port declares itself as "No preemption"; the interrupts are
+  polled, when the idle thread waits for an interrupt.
+- It is the simplest solution, and has none of the problems of the signals. It
+  can be used only where 32-bit x86 programs run, which excludes the current
+  macOS versions and all the other architectures.
+
+### SMP
+
+Of the nine systems, only **NuttX** and **ThreadX** have SMP on the native
+host. FreeRTOS, RIOT, Mynewt, RT-Thread, µC/OS-III, and ChibiOS have only
+single-core host ports, although some of these kernels support SMP on real
+hardware. Zephyr can simulate several microcontrollers in one process, each
+with its own kernel image, which is AMP, and not SMP.
+
+#### NuttX, one host thread per core
+
+- `up_cpu_start()` creates a pthread for each secondary CPU, on the stack of
+  its idle task; the first CPU is the main thread. The tasks migrate between
+  these pthreads.
+- The index of the CPU is in thread-specific data, read with
+  `pthread_getspecific()`. This is a function call, so the compiler cannot
+  keep an address across a switch, and it avoids the defect described below for
+  the fork.
+- `SIGUSR1` is the inter-processor interrupt for the scheduler, and `SIGUSR2`
+  requests a function call on another CPU; both are sent with
+  `pthread_kill()`.
+- A secondary CPU waits in a loop of sleeps of one tick; the signals interrupt
+  the sleep.
+- The model works well because NuttX brings its own C library; a task which
+  migrates does not carry host library state with it.
+- No support for ThreadSanitizer was found.
+
+#### ThreadX, one host thread per thread
+
+- It is the only existing SMP port with the model selected in this plan.
+- There are `TX_THREAD_SMP_MAX_CORES` virtual cores (4 by default), each an
+  entry in a table which maps the core to a thread. A core is therefore only a
+  permission to run, not a host thread.
+- The current core is found by **searching the table** for the identifier of
+  the host thread, with the global mutex locked; a thread which is not in the
+  table is considered to be on core 0.
+- One scheduler pthread serves all cores. `tx_thread_smp_core_preempt()` only
+  sets a flag in the thread which runs on the target core, and wakes up the
+  scheduler, which suspends that thread with a signal.
+- One global mutex protects everything. Each release is followed by a sleep of
+  1 µs "to let other threads run", and a thread which finds a pending
+  preemption sleeps for 1 ms.
+- The readme still recommends to define `TX_LINUX_MULTI_CORE`, which pins the
+  process to one host core. With this setting the virtual cores are only
+  **interleaved, never parallel**; the races between cores which need real
+  parallelism, and all the problems of memory ordering, cannot appear.
+
+#### The µOS++ IIIe SMP fork
+
+Dan Maiorescu maintains a fork of µOS++ IIIe with an SMP kernel, in the `smp`
+branches of `dan-maio/micro-os-plus-iii` and of its ports. It is the most
+relevant reference, since it is the same kernel: it shares its history with
+our `xpack-development` branch up to 2026-10-01.
+
+**The kernel.** It is enabled with `OS_USE_SMP_SCHEDULER` and `OS_NCPU`:
+
+- one current thread, one idle thread, and one switch timestamp for each CPU;
+- one global ready list, sorted by priority, from which each CPU takes the
+  first thread allowed by its affinity mask;
+- one recursive spinlock, taken by each `interrupts::critical_section`, after
+  masking the local interrupts;
+- `join()`, `kill()`, and the cleanup done by the idle thread wait until the
+  thread is no longer current on any CPU;
+- the port provides `port_cpu_id()` and `port_smp_ipi()`.
+
+Its documentation reports it as running on RP2040, RP2350, and SSE-200
+(Cortex-M), on several AArch32 and AArch64 boards, and on GNU/Linux hosts.
+
+**The host port.** A host thread is a CPU, and the µOS++ threads are
+`ucontext`s which migrate (M:N). On GNU/Linux, each CPU has its own timer
+(`SIGEV_THREAD_ID`) and real-time signals for the tick and for the
+inter-processor interrupt. Its documentation is candid about the cost of the
+model, and confirms the reasons for which Option A was rejected here:
+
+- **Thread-local storage.** clang 16, 17, and 18, at `-O2`, kept the address of
+  the CPU index in a register across a switch. The thread continued with the
+  index of another CPU, two CPUs entered the kernel lock at the same time, and
+  the tests froze. The index is now read by a function which is never inlined.
+- **The C library.** `malloc()` from glibc cannot be used, since its lock could
+  be released by another host thread than the one which took it.
+- **ThreadSanitizer cannot be used.** It reports thousands of false races, and
+  misses the real ones between the threads which share a CPU. Its fibre API
+  supports only contexts which do not migrate, which was proved by a program of
+  40 lines.
+- **macOS.** Its README states that on macOS "the secondary CPUs never receive
+  their signals, so the SMP tests fail". The cause is not given.
+
+**Why it rejected the model used here.** A host thread for each µOS++ thread,
+with `OS_NCPU` run tokens, was considered to give "true preemption for free and
+much better debugger and sanitizer behaviour". It was rejected because it
+"discards the working `ucontext` machinery", and because a host thread would no
+longer be a CPU. With migrating contexts, the host exercises the same protocol
+as the hardware: a context can be taken by another CPU only after its stack
+pointer was saved.
+
+The objection is correct; a 1:1 port cannot test this protocol, see
+[What this port does not test](#what-this-port-does-not-test).
+
+**What it found.** With four CPUs, a test failed in 21 of 25 runs, because of a
+race in the priority inheritance of the mutexes, present in the kernel for
+every SMP port, but too narrow to be seen on hardware. The slow host system
+calls widen such windows. It is the best argument for having SMP on the host.
+
+### Comparison with this port
+
+#### Single core, compared
+
+|               | Model | Preemptive             | Parking                      | Tick source                | Late ticks               | Thread stack | macOS        |
+| ------------- | ----- | ---------------------- | ---------------------------- | -------------------------- | ------------------------ | ------------ | ------------ |
+| **This port** | 1:1   | yes                    | condition variable           | thread, absolute deadlines | one pending, others lost | µOS++        | yes          |
+| FreeRTOS      | 1:1   | yes                    | condition variable           | thread, relative sleep     | drift                    | host         | partial (1)  |
+| RIOT          | 1:1   | yes, not in host calls | pipe                         | host timer                 | - (2)                    | RIOT         | no           |
+| Zephyr        | 1:1   | no                     | semaphore                    | simulated time             | not applicable           | host         | no           |
+| NuttX         | N:1   | optional               | not needed                   | idle loop, or host timer   | absolute deadlines       | NuttX        | yes          |
+| ThreadX       | 1:1   | yes                    | semaphore, or `sigsuspend()` | thread, relative sleep     | drift                    | host         | no           |
+| Mynewt        | N:1   | optional               | not needed                   | `setitimer()`              | compensated              | Mynewt       | code present |
+| RT-Thread     | 1:1   | yes                    | semaphore, or `sigwait()`    | `setitimer()`              | dropped                  | host         | no (3)       |
+| µC/OS-III     | 1:1   | yes                    | semaphore                    | thread, relative sleep     | drift                    | host         | no           |
+| ChibiOS       | N:1   | no                     | not needed                   | polled                     | not analysed             | ChibiOS      | 32-bit only  |
+
+1. The sources have code for macOS; a user reported hangs, in the project
+   forum.
+2. The timer of RIOT was not analysed.
+3. It uses unnamed semaphores, which macOS does not support.
+
+What this port does better:
+
+- **One path for all switches.** The switches requested by threads, by handlers,
+  and by the tick are all performed by the handler of `SIGVTALRM`, as PendSV
+  does on Cortex-M. ThreadX and RT-Thread have two ways of suspending a thread,
+  and must track which one was used; this is where most of their complexity,
+  and the lost wake-up of ThreadX, come from.
+- **A thread always suspends itself.** Nobody stops a thread from outside, so
+  there is no confirmation to wait for, and no polling.
+- **The thread runs on the µOS++ stack**, so the stack statistics and checks
+  remain valid. Only RIOT does the same in the 1:1 group.
+- **A tick cannot remain attached to the wrong thread**, because the pending tick
+  belongs to the core. FreeRTOS has this weakness.
+- **No drift, no privileges, no pinning to a host core, and no version or
+  architecture dependencies.**
+- **ThreadSanitizer is usable**, and is part of the validation. No mention of it
+  was found in the files read from the other ports.
+
+What others do better:
+
+- **RIOT prevents the host lock hazard.** Here, a thread preempted inside
+  `malloc()` or `printf()` can block a higher priority one which needs the same
+  lock, and with one core this is a deadlock. The hazard is only documented.
+- **RIOT parks with async-signal-safe functions.** The condition variable is
+  safe here only because of the argument given in
+  [Phase 1, as implemented](#phase-1-as-implemented).
+- **Mynewt compensates the lost ticks.** Here this was a decision, not an
+  omission.
+- **Zephyr is deterministic**, which makes it the best of all for functional
+  regression tests. It is a different goal, incompatible with finding races.
+
+#### SMP, compared
+
+|                                   | NuttX                    | ThreadX SMP                      | µOS++ SMP fork            | This port, proposed            |
+| --------------------------------- | ------------------------ | -------------------------------- | ------------------------- | ------------------------------ |
+| A core is                         | a host thread            | an entry in a table              | a host thread             | a run token                    |
+| A thread is                       | a migrating context      | a host thread                    | a migrating context       | a host thread                  |
+| Current core                      | `pthread_getspecific()`  | search, with the mutex locked    | thread-local, not inlined | a member of the thread context |
+| Kernel lock                       | spinlock, in the kernel  | one mutex                        | one recursive spinlock    | one recursive spinlock         |
+| Request to another core           | `pthread_kill()`         | flag, then the scheduler thread  | `pthread_kill()`          | `pthread_kill()` to its thread |
+| Real parallelism                  | yes                      | not with the recommended setting | yes                       | yes                            |
+| Host C library                    | own library used instead | correct                          | `malloc()` forbidden      | correct                        |
+| ThreadSanitizer                   | not found                | not documented                   | impossible                | usable                         |
+| macOS                             | yes                      | no                               | the SMP tests fail        | expected, to be verified       |
+| Context migration protocol tested | yes                      | no                               | yes                       | no                             |
+
+#### What this port does not test
+
+On hardware, when a thread is put back in the ready list, its registers are
+still in use by the core which runs the switch. Another core must not run the
+thread until its context is saved. The fork solves this with a "claim and
+publish" protocol on the saved stack pointer.
+
+Here this problem does not exist. If another core selects the thread too early,
+it only sets the `is_dispatched` flag of a thread which is about to park; the
+thread then does not stop, and continues on the new core. The result is correct,
+but the protocol of the hardware ports remains untested. It must be covered by
+other means:
+
+- the tests on QEMU, with the dual-core `mps2-an521` machine (the current
+  `qemu-cortex-m33` platform uses the single-core `mps2-an505`);
+- the tests on the RP2040 and RP2350 boards, which have two cores, and for which
+  test platforms already exist;
+- the host port of the fork, on GNU/Linux, which runs the same kernel with
+  migrating contexts, and can be used as a second opinion.
+
+This is a limit of the tests, not of the design, and the advantages are worth
+it: ThreadSanitizer, correct C library and thread-local storage, and macOS.
+
+#### Conclusions
+
+1. The 1:1 model is confirmed for one core. Six of the nine systems use it,
+   and RIOT abandoned `ucontext` for it this year.
+2. For SMP the two models complement each other: M:N tests the switch code, and
+   1:1 tests the kernel locking, with the help of ThreadSanitizer. Since most of
+   the SMP work, and of the risk, is in the kernel, 1:1 remains the right choice
+   for this port.
+3. ThreadX proves that 1:1 works for SMP, and also shows what to avoid: a
+   central scheduler thread, the suspension from outside, the search for the
+   current core, and the pinning to one host core.
+4. The SMP kernel does not have to be written from nothing. The one of the
+   fork was designed for this kernel, and was tested on real hardware.
+
 ## Kernel changes required for SMP
 
-Most of the SMP work is in the portable core
-(`micro-os-plus-iii.git`), which currently assumes a uniprocessor:
-"interrupts disabled" is the only lock and `scheduler::current_thread_`
-is a single global.
+The portable core (the `rtos` submodule of the suite) assumes a uniprocessor:
+"interrupts disabled" is the only lock, and `scheduler::current_thread_` is a
+single global. Most of the SMP work is there, not in this port.
 
-- New port API:
-  - `port::cpu::id()` and the number of cores;
-  - spinlock type and operations;
-  - send IPI to a core;
-  - per-core `wait_for_interrupt()`.
-- Kernel critical sections become local interrupt disable + kernel
-  spinlock (start with one big kernel lock).
-- Per-core scheduler state: current thread, idle thread, scheduler lock,
-  statistics.
-- Ready list policy: a single shared list initially; per-core lists later.
-- CPU affinity in thread attributes.
-- Atomics and memory barriers wherever the kernel relies on interrupts
-  being disabled for visibility.
-- All hardware ports (Cortex-A/R, RISC-V, aarch64) must implement the new
-  port API (trivial single-core versions for existing ports).
+The size of the change, in the current sources:
 
-Given that µOS++ IIIe is end-of-life, consider implementing the kernel
-changes in µOS++ IVe, using this POSIX port as the prototype platform.
+| What                             | Where                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `current_thread_`                | 10 lines in the core, 11 in the Cortex-M port, 6 in `posix`, 8 in `libucontext`                                    |
+| `interrupts::critical_section`   | 86 lines in the core                                                                                               |
+| `scheduler::critical_section`    | 53 lines in the core                                                                                               |
+| Global state, to become per core | the current and the idle threads, `lock_state`, `is_reschedule_pending`, `switch_timestamp_`, and `signal_nesting` |
+
+### What can be taken from the fork
+
+The fork has the SMP kernel changes as separate commits, guarded by
+`OS_USE_SMP_SCHEDULER`. They were applied, one after the other, to a temporary
+copy of our `rtos` (`6dc00793`), skipping those with conflicts; the result was
+not compiled:
+
+| Commit                 | Content                                                  | Applies                     |
+| ---------------------- | -------------------------------------------------------- | --------------------------- |
+| `a57df01f`             | one current thread per CPU                               | yes                         |
+| `8af13420`             | thread affinity                                          | yes                         |
+| `e8ba0ccb`             | the selection of the next thread, with affinity          | yes                         |
+| `5277e3be`, `6b02f22f` | IPI when a thread is resumed for another CPU             | yes                         |
+| `4226ae05`             | `join()` waits until the thread is off every CPU         | conflict in `os-thread.cpp` |
+| `f4b5b20d`             | `kill()` waits until the thread is off every CPU         | yes                         |
+| `3c9a6d6a`             | the idle thread does not destroy a thread still in use   | conflict in `os-idle.cpp`   |
+| `600e3813`, `1b249bd0` | the main thread and the CMSIS RTOS threads stay on CPU 0 | yes                         |
+| `3a5c1c73`             | tolerate the port's own `port_cpu_id()` declaration      | yes                         |
+| `87a348af`             | a kernel lock separate from the scheduler lock           | conflict in `os-thread.cpp` |
+| `9de53f09`             | CPU time per CPU; `kill()` of a running thread           | only in its documentation   |
+
+Many of the general fixes found by this work are already in our core
+(2026-10-06 and later).
+
+### What must be different from the fork
+
+- **Wake the right core.** When a thread becomes ready, the fork sends an IPI
+  only if the thread may not run on the current CPU. Otherwise an idle CPU, or
+  one which runs a lower priority thread, finds it only at its next tick, up to
+  1 ms later. The scheduler must select the target: an idle core, or the one
+  running the lowest priority thread, among those allowed.
+- **No identification by name.** The fork recognises the idle threads which are
+  not yet registered by their names (`idle`, `idle1`, and so on). The kernel must
+  create and register one idle thread per core, pinned from the beginning.
+- **Validate the affinity.** An empty mask, accepted by the fork, gives a thread
+  which never runs; it must return `EINVAL`.
+- **Any core can destroy the terminated threads**, not only CPU 0, otherwise a
+  busy CPU 0 blocks `join()` on the others.
+- **Fewer conditional sections.** The fork has about 60 guarded places. With an
+  accessor for the current thread, and with the per-core state in arrays of size
+  one, most of them disappear, and the single-core code is the same code.
+- **SMP with one core must work.** In the fork it is not supported by the SMP
+  tests. It is the best regression configuration, since all the existing
+  tests can run with it.
+
+### Port API
+
+In OS-neutral terms, so that it can be used by a Windows port too. The names are
+proposals:
+
+| Function                                 | Synthetic POSIX                        | Cortex-M, dual core                    |
+| ---------------------------------------- | -------------------------------------- | -------------------------------------- |
+| `port::cpu::id()`                        | from the context of the current thread | the SIO or the SSE-200 register        |
+| `port::cpu::request_reschedule (id)`     | `SIGVTALRM` to the thread of the core  | FIFO or MHU interrupt, then PendSV     |
+| `port::cpu::start (id)`                  | hand over the token to the idle thread | release the second core                |
+| `port::kernel_lock`                      | atomic, with bounded spinning          | hardware spinlock, or exclusive access |
+| `port::interrupts::wait_for_interrupt()` | `sigsuspend()`                         | `WFI`                                  |
+
+`port::cpu::id()` is valid only while the thread cannot migrate, therefore with
+the interrupts disabled. All the callers must respect this rule, in all ports.
+
+### Rules for the kernel lock
+
+They come from the defects found by the fork, and must be respected from the
+first version:
+
+1. Disable the local interrupts first, and only then read the core identifier.
+2. Clear the owner and the depth before releasing the lock, otherwise the next
+   owner can be overwritten.
+3. Never switch while owning the lock.
+4. No blocking, and no host or device I/O, while owning the lock.
+5. After any `uncritical_section`, read again the shared state; another core
+   may have changed it. There are four such places in the core: two in
+   `os-mutex.cpp`, one in `os-thread.cpp`, and one in `os-mqueue.cpp`.
+
+## Next steps, adding SMP to µOS++ IIIe
+
+Each step is complete when the single-core tests still pass on all ports, and is
+a separate set of commits, in the order RTOS, then ports, as required by the
+port contract.
+
+### Step 0, fix the single-core problems
+
+They were found during this analysis, affect the current code, and are more
+difficult to separate later.
+
+- **`event_flags::raise()` may never return.**
+  `waiting_threads_list::resume_all()` is `while (resume_one ())`. If a thread
+  with a higher priority than the caller waits for two flags, and only one is
+  raised, it wakes up, waits again in the same list, and is resumed again,
+  forever. Confirmed on 2026-12-18 with a small program, with both
+  implementations of this port; with the fix of the fork (`e3522c6b`) the
+  program ends normally. The same function is used by the condition variables,
+  and when resetting semaphores, mutexes, memory pools, and message queues.
+- **Delayed switches**, of up to one tick. They were found by reading the
+  sources, and were not tested:
+  - the message queue functions which had to wait do not reschedule after they
+    succeed (`166054c1`);
+  - `thread::priority_inherited()` does not reschedule when the priority drops
+    (a part of `87a348af`).
+- **Timers.** Check whether `b0115600` (a timer stopped while its function is
+  running must not be started again) is needed, after the changes of
+  2026-11-21.
+- **Nested ticks in this port.** `interrupts::uncritical_section` unblocks the
+  signals even in a handler, so a tick can interrupt the tick handler. The
+  signals must remain blocked in handler mode.
+
+### Step 1, prepare the kernel, with no change of behaviour
+
+- Replace the direct uses of `current_thread_` with an accessor, in the core and
+  in all the ports.
+- Separate the kernel lock from the scheduler lock: classify each use of
+  `scheduler::critical_section`, as `87a348af` does.
+- Group the per-core state in one structure, with one element.
+- Verify that the size and the results of the Cortex-M builds do not change.
+
+### Step 2, the SMP kernel, with one core
+
+- Add the SMP kernel, starting from the commits of the fork, with the
+  differences listed above, each reviewed as a separate change.
+- Add the port API to the Cortex-M and `posix` ports, with the trivial
+  single-core versions. The `libucontext` implementation remains single-core, and
+  must refuse to compile with more cores.
+- Build all the existing tests with SMP enabled and one core, on the host, with
+  the sanitizers, and on QEMU.
+
+### Step 3, several cores on the synthetic POSIX port
+
+- **Cores as tokens.** A core is a structure with its identifier, the current
+  context, the nesting level of the handlers, and the pending flags. The thread
+  which holds it has a pointer to it in its context, written by the core which
+  dispatches it, before `resume()`. A thread finds its own context with a
+  `thread_local` variable, which is correct because a µOS++ thread never changes
+  its host thread.
+- **The switch.** Take the kernel lock, select the next thread, assign it the
+  core, release the lock, `resume()` the next thread, and `park()`. After it
+  returns, the thread may be on another core, so nothing read before can be
+  reused. The existing rule, to access no µOS++ object between `resume()` and
+  `park()`, becomes mandatory, since the thread may already be selected by
+  another core.
+- **Requests to other cores.** Send `SIGVTALRM` to the current thread of the core,
+  with the kernel lock taken, so that it cannot change meanwhile. If that thread
+  is switched out before it processes the signal, the request was satisfied by
+  that switch, and the late signal only causes a superfluous one.
+- **The tick.** The tick thread signals every core, with one pending flag for
+  each. Only core 0 advances the clock; the others only reschedule, which is
+  needed for the threads with equal priorities.
+- **The kernel lock.** An atomic variable, with a limited number of attempts,
+  followed by `sched_yield()`. The host may suspend the owner at any time, and
+  without this the other cores would waste their entire time slice.
+- **`kill()` of a running thread.** Mark it as suspended, send the request to its
+  core, wait until it is parked, then end it as now, with `must_exit`.
+- **The number of cores** should not exceed the number of host cores. Print a
+  warning, but allow it, since it also widens the races.
+
+### Step 4, tests
+
+- Adapt the SMP tests of the fork (`smp_test2` to `smp_test4`,
+  `smp-pipeline-test`, and `smp-pro-cons-test`) into `tests/sources`.
+- Run the existing tests with 2 and 4 cores. Many of them assume that a lower
+  priority thread does not run while a higher priority one is ready, which is no
+  longer true; pin the threads of these tests to one core, and do not change
+  their expected results.
+- **ThreadSanitizer without reports** is the acceptance condition for this step.
+- Run on aarch64 GNU/Linux, where the weak memory model can show the missing
+  barriers which x86_64 hides.
+- Repeat each test at least 25 times. The mutex race found by the fork failed in
+  21 of 25 runs, but others will be rarer.
+- Optionally, add short random delays in the port, between the release of the
+  kernel lock and `park()`.
+
+### Step 5, hardware
+
+- First QEMU `mps2-an521`, which runs unattended, then the RP2040 and RP2350
+  boards. This is where the claim and publish protocol is tested.
+- RP2040 (Cortex-M0+) has no exclusive access instructions, so its kernel lock
+  needs a hardware spinlock. On RP2350, check the errata of the hardware
+  spinlocks before using them.
+- The STM32H745 is not a candidate: its cores have different architectures, and
+  their caches are not coherent. It remains an AMP device.
+- AArch32, AArch64, and RISC-V follow when these ports exist.
+
+### Step 6, refinement, only if measurements require it
+
+- Finer locks than the single kernel lock.
+- Per-core ready lists.
+
+### Decisions needed
+
+They must be taken before step 1, except the last one:
+
+1. **The origin of the SMP kernel.** The recommendation is to start from the
+   commits of the fork, in agreement with its author, with the authorship
+   preserved. The alternative, to write it again, would repeat a work already
+   tested on hardware.
+2. **The meaning of `scheduler::lock()` with several cores.** If it only prevents
+   the switches on its own core, the applications which use it as a mutual
+   exclusion break silently. The recommendation is to keep the exclusion between
+   its users, with a separate lock, taken with the interrupts enabled, while the
+   other cores continue to run. In the fork, this depends on the port.
+3. **The names.** The fork uses `OS_USE_SMP_SCHEDULER` and `OS_NCPU`. The second
+   does not follow the conventions of the project, which would suggest, for
+   example, `OS_INTEGER_RTOS_CPUS`.
+4. **The default affinity.** The recommendation is all cores for the new
+   threads, and core 0 for `os_main()` and for the CMSIS RTOS threads, as in the
+   fork.
+5. **The host port of the fork**, whether to keep it as an additional test
+   configuration on GNU/Linux. To be decided in step 4.
 
 ## Phased plan
 
-1. **Single-core preemptive pthread port.** Implement Option B with N=1
-   and preemption enabled. Keep the existing libucontext implementation
-   selectable by a build option, as a reference.
-2. **Validation.** Run the existing core tests (`rtos-apis`,
-   `mutex-stress`, `cmsis-os-validator`) with N=1, cooperative and
-   preemptive, under ASan and TSan. Results must match the current port.
-3. **SMP port API with N=1.** Add the new port API to the core and
-   implement it in all ports for a single core; a refactor with no
-   behaviour change.
-4. **N>1 with a big kernel lock.** Enable multiple cores in the POSIX port
-   and run the tests under TSan.
-5. **Refinement.** Finer-grained locking, CPU affinity, per-core ready
-   lists, as needed.
+1. **Single-core preemptive pthread port.** Done.
+2. **Validation.** Done.
+3. **SMP port API with N=1.** Steps 0 to 2 above.
+4. **N>1 with a big kernel lock.** Steps 3 to 5 above.
+5. **Refinement.** Step 6 above.
 
 ## Testing considerations
 

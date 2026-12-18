@@ -16,8 +16,11 @@ GNU/Linux). It is a submodule of the µOS++ IIIe Suite
 (`targets/architectures/synthetic-posix`); the rules of the suite are in
 its `.claude/project.md`.
 
-- The port files are `include/cmsis-plus/rtos/port/*.h`,
-  `src/rtos/os-core.cpp`, and `src/diag/trace-posix.cpp`.
+- There are two implementations of the port, and an application uses exactly
+  one of them: `posix/` (the default one, one host thread for each thread,
+  preemptive), and `libucontext/` (the previous one, cooperative, kept as a
+  reference). Each has its own `include/cmsis-plus/rtos/port/*.h` and
+  `src/rtos/os-core.cpp`; `src/diag/trace-posix.cpp` is common.
 - The contract with the RTOS is declared in the `os::rtos::port`
   namespace, in `include/cmsis-plus/rtos/os-decls.h` of the RTOS; a
   change on either side is checked against the other, committed
@@ -28,56 +31,83 @@ its `.claude/project.md`.
 
 ## Layout
 
-- `include/cmsis-plus/rtos/port/` — headers the core includes by fixed path:
-  - `os-c-decls.h` — C-compatible types (`os_port_*_t`), pulled in by core
-    `cmsis-plus/rtos/os-c-decls.h`. Selects `ucontext` vs `libucontext`
-    via `os_impl_*` macros (`OS_INCLUDE_LIBUCONTEXT`). With the system
-    ucontext, errors out if `_XOPEN_SOURCE` is not defined.
-  - `os-decls.h` — C++ `os::rtos::port` namespace: stack sizes/magic,
-    `interrupts`, `scheduler` lock state, `clock::signal_number`
-    (`SIGALRM`), `thread_context_t`. Also defines `OS_INTEGER_*` defaults.
-  - `os-inlines.h` — inline port functions (`scheduler::lock/unlock/locked`,
-    `wait_for_interrupt` → `pause()`, `in_handler_mode`), included by core
-    `cmsis-plus/rtos/os.h`.
-- `src/rtos/os-core.cpp` — the actual port implementation.
-- `src/diag/trace-posix.cpp` — `os::trace::write()` backend.
+- `posix/` — the default implementation:
+  - `include/cmsis-plus/rtos/port/` — the headers the core includes by fixed
+    path: `os-c-decls.h` (the C types), `os-decls.h` (the C++ types, the
+    stack sizes, the signal numbers, `OS_HAS_PORT_CONTEXT_DESTROY`), and
+    `os-inlines.h` (the inline functions);
+  - `src/rtos/os-core.cpp` — the implementation.
+- `libucontext/` — the previous implementation, with the same files; its
+  `os-c-decls.h` selects `ucontext` or `libucontext` via the `os_impl_*`
+  macros (`OS_INCLUDE_LIBUCONTEXT`). With the system `ucontext`, it errors
+  out if `_XOPEN_SOURCE` is not defined.
+- `src/diag/trace-posix.cpp` — the `os::trace::write()` backend, common.
 - `tests/` — tiny trace smoke-test `main.cpp` files; not built by anything.
-- `CMakeLists.txt` — INTERFACE library `micro-os-plus::iii-architecture-synthetic-posix`
-  (include dir + the two sources; no defines/options of its own).
+- `CMakeLists.txt` — generated from `xcdl-package.jsonc`; the INTERFACE
+  libraries `micro-os-plus::iii-architecture-synthetic-posix` and
+  `micro-os-plus::iii-architecture-synthetic-posix-libucontext`.
 
 The function signatures being implemented are declared in the core repository, in
 `rtos/include/cmsis-plus/rtos/os-decls.h` of the suite
 (`namespace os::rtos::port`). Check there before changing any signature.
 
-## How the port works
+## How the default implementation works
+
+The design, and the solutions that were tried and rejected, are in
+`maintenance/docs/preemption-and-smp-plan.md`.
+
+- **Threads**: each µOS++ thread is a pthread, on the µOS++ stack. Only the
+  running one executes; the others are parked in `pthread_cond_wait()`, each
+  on the condition variable of its context.
+- **Context switching**: `reschedule()` sends `SIGVTALRM` to the current
+  thread (the equivalent of PendSV); its handler calls `switch_stacks()`,
+  which resumes the next thread, and parks the current one. Do not access
+  any µOS++ object between `resume()` and `park()`, since the other thread is
+  already running.
+- **Do not park with signals**: `sigwait()` loses wake-ups on macOS, and
+  `sigsuspend()` hangs with ThreadSanitizer.
+- **SysTick**: a separate pthread sends `SIGALRM` to the running thread. At
+  most one tick is pending, as for a hardware interrupt.
+- **Critical sections** block `SIGALRM` and `SIGVTALRM` with
+  `pthread_sigmask()`. Never use `sigprocmask()`; on macOS it changes the
+  masks of all the threads.
+- **Compilers**: the code must not depend on a compiler version; defects of
+  the toolchains and of the sanitizers are avoided in the code.
+
+## How the libucontext implementation works
 
 - **Context switching**: `getcontext/makecontext/setcontext/swapcontext`
   (deprecated POSIX, hence `-Wdeprecated-declarations` suppressions).
   `context::create()` builds a ucontext on the thread's µOS++ stack.
   With `OS_INCLUDE_LIBUCONTEXT` the `libucontext_*` equivalents are used
-  (the native test platform links `xpack-3rd-party::libucontext-x86` or `-arm64`, and the
-  test applications define `OS_INCLUDE_LIBUCONTEXT` in their
-  `os-app-config.h`, so the system ucontext path is not tested).
+  (the native test platform links `xpack-3rd-party::libucontext-x86` or
+  `-arm64`, and the test applications define `OS_INCLUDE_LIBUCONTEXT` in
+  their `os-app-config.h`, so the system ucontext path is not tested).
 - **`scheduler::reschedule()`** must keep the save and restore calls in the
-  same function body; do not refactor into helpers/inlines (the comment in the
-  code explains why). It uses `swapcontext` when the old thread must be
+  same function body; do not refactor into helpers/inlines (the comment in
+  the code explains why). It uses `swapcontext` when the old thread must be
   resumed later, `setcontext` when it is terminated/destroyed.
 - **Cooperative only**: the scheduler is non-preemptive; context switches
   never happen from the signal handler.
-- **"Interrupts"** = the `SIGALRM` signal. Critical sections block/unblock
-  it with `sigprocmask` on `interrupts::clock_set`. `signal_nesting` (global,
-  `extern "C"`, `uint32_t`) tracks handler mode; it is part of the port
-  interface (the CMSIS RTOS validator increments it in its `SIGUSR1`
-  handler), so keep its name and type.
-- **SysTick**: `setitimer(ITIMER_REAL)` at `OS_INTEGER_SYSTICK_FREQUENCY_HZ`
-  (default 1000); the handler calls `os_systick_handler()` once per signal.
-  SIGALRM does not queue, so delayed ticks are lost (about 8% on an idle
-  macOS host, timer coalescing; none measured on GNU/Linux); by decision
-  they are not compensated (documented in the README Limitations).
+- **Critical sections** block/unblock `SIGALRM` with `sigprocmask` on
+  `interrupts::clock_set`.
+- **SysTick**: `setitimer(ITIMER_REAL)`; about 8% of the ticks are lost on
+  an idle macOS host (timer coalescing), none on GNU/Linux.
+- **Stacks**: min 32 KiB, default doubled on Linux.
+
+## Common to both implementations
+
+- **Interrupts** are signals. `signal_nesting` (global, `extern "C"`,
+  `uint32_t`) tracks handler mode; it is part of the port interface (the
+  CMSIS RTOS validator increments it around its simulated interrupt, which
+  it calls in an interrupts critical section, without signals), so keep its
+  name and type.
+- **Ticks**: `OS_INTEGER_SYSTICK_FREQUENCY_HZ` (default 1000); the handler
+  calls `os_systick_handler()` once per signal. The delayed ticks are lost;
+  by decision they are not compensated (see the README Limitations).
 - **High-res clock**: `clock_gettime(CLOCK_MONOTONIC)`, fixed 1 MHz; the
   per tick deltas are `uint32_t` (core contract), longer gaps are carried
   over to the next ticks.
-- **Stacks**: 64-bit elements; min 32 KiB, default doubled on Linux.
 - **Startup**: execution starts in normal `main()`; static constructor order
   is unspecified, so registries must rely on BSS zero-init and not clear
   themselves in constructors.
@@ -96,7 +126,9 @@ There is nothing to build in this repository on its own. It is built
 and tested by the `synthetic-posix` platform of the tests of the core
 (`rtos/tests` in the suite), with this package linked (`xpm link`, then
 `xpm run link-dependencies` in the tests), for example with the
-`synthetic-posix-cmake-clang-debug` configuration.
+`synthetic-posix-cmake-clang-debug` configuration. The CMake option
+`XPACK_SYNTHETIC_POSIX_USE_LIBUCONTEXT=ON` of the test platform selects the
+`libucontext` implementation.
 
 Native tests build with `-Werror` and `_POSIX_C_SOURCE=200809L`; consumers
 must also define `_XOPEN_SOURCE=700L` (or `600L`). Code must be warning-free

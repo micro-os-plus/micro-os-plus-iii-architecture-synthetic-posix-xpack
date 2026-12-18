@@ -20,6 +20,7 @@
 # This creates libraries that can be linked to a target with:
 #
 # ~~~
+# target_link_libraries(your-target PUBLIC micro-os-plus::iii-architecture-synthetic-posix-libucontext)
 # target_link_libraries(your-target PUBLIC micro-os-plus::iii-architecture-synthetic-posix)
 # ~~~
 
@@ -71,7 +72,85 @@ endif ()
 
 # -----------------------------------------------------------------------------
 
-# The synthetic POSIX architecture definitions.
+# The synthetic POSIX architecture definitions, with the context switch implemented with ucontext or libucontext, cooperative only.
+
+# The XCDL definitions are split into two libraries, one public and one private.
+
+# The public part: the definitions also needed by the consumers, and the
+# public parts of the dependencies.
+add_library (
+  micro-os-plus-iii-architecture-synthetic-posix-libucontext-public-interface
+  INTERFACE EXCLUDE_FROM_ALL
+)
+
+target_include_directories (
+  micro-os-plus-iii-architecture-synthetic-posix-libucontext-public-interface
+  INTERFACE "libucontext/include"
+)
+
+# The private part: the sources, and the definitions used only to compile
+# them.
+add_library (
+  micro-os-plus-iii-architecture-synthetic-posix-libucontext-private-interface
+  INTERFACE EXCLUDE_FROM_ALL
+)
+
+target_sources (
+  micro-os-plus-iii-architecture-synthetic-posix-libucontext-private-interface
+  INTERFACE "src/diag/trace-posix.cpp" "libucontext/src/rtos/os-core.cpp"
+)
+
+# The full interface library: the public and the private parts, and the full
+# interface libraries of the dependencies; the sources are compiled by each
+# consumer.
+add_library (
+  micro-os-plus-iii-architecture-synthetic-posix-libucontext-interface
+  INTERFACE EXCLUDE_FROM_ALL
+)
+
+target_link_libraries (
+  micro-os-plus-iii-architecture-synthetic-posix-libucontext-interface
+  INTERFACE
+    micro-os-plus-iii-architecture-synthetic-posix-libucontext-public-interface
+    micro-os-plus-iii-architecture-synthetic-posix-libucontext-private-interface
+)
+
+if (COMMAND xpack_display_target_lists)
+  xpack_display_target_lists (
+    micro-os-plus-iii-architecture-synthetic-posix-libucontext-public-interface
+  )
+  xpack_display_target_lists (
+    micro-os-plus-iii-architecture-synthetic-posix-libucontext-private-interface
+  )
+  xpack_display_target_lists (
+    micro-os-plus-iii-architecture-synthetic-posix-libucontext-interface
+  )
+endif ()
+
+# -----------------------------------------------------------------------------
+# Alias.
+
+# Export an alias target using namespaced syntax (Project::Target). This is the
+# canonical pattern for consumption via target_link_libraries(), whether the
+# dependency is added via add_subdirectory(), FetchContent, or an installed
+# package via find_package(). Using "::" lets CMake detect an invalid or
+# misspelled target name at configure time, rather than silently passing it
+# through to the linker as a plain string or flag. Note: alias targets are
+# read-only; properties must be set on the underlying target, not on the alias
+# itself.
+# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
+add_library (
+  micro-os-plus::iii-architecture-synthetic-posix-libucontext ALIAS
+  micro-os-plus-iii-architecture-synthetic-posix-libucontext-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::iii-architecture-synthetic-posix-libucontext -> micro-os-plus-iii-architecture-synthetic-posix-libucontext-interface"
+)
+
+# -----------------------------------------------------------------------------
+
+# The synthetic POSIX architecture definitions, with one host thread for each µOS++ thread.
 
 # The XCDL definitions are split into two libraries, one public and one private.
 
@@ -84,7 +163,7 @@ add_library (
 
 target_include_directories (
   micro-os-plus-iii-architecture-synthetic-posix-public-interface
-  INTERFACE "libucontext/include"
+  INTERFACE "posix/include"
 )
 
 # The private part: the sources, and the definitions used only to compile
@@ -96,7 +175,7 @@ add_library (
 
 target_sources (
   micro-os-plus-iii-architecture-synthetic-posix-private-interface
-  INTERFACE "src/diag/trace-posix.cpp" "libucontext/src/rtos/os-core.cpp"
+  INTERFACE "src/diag/trace-posix.cpp" "posix/src/rtos/os-core.cpp"
 )
 
 # The full interface library: the public and the private parts, and the full

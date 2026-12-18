@@ -1,0 +1,188 @@
+/*
+ * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
+ * Copyright (c) 2016-2026 Liviu Ionescu. All rights reserved.
+ *
+ * Permission to use, copy, modify, and/or distribute this software
+ * for any purpose is hereby granted, under the terms of the MIT license.
+ *
+ * If a copy of the license was not distributed with this file, it can
+ * be obtained from https://opensource.org/licenses/mit/.
+ */
+
+/*
+ * This file is part of the CMSIS++ proposal, intended as a CMSIS
+ * replacement for C++ applications.
+ *
+ * It is included in `cmsis-plus/rtos/os-decls.h` and
+ * `cmsis-plus/rtos/os-c-decls.h` to customise them with
+ * POSIX specific declarations.
+ */
+
+#ifndef CMSIS_PLUS_RTOS_PORT_OS_DECLS_H_
+#define CMSIS_PLUS_RTOS_PORT_OS_DECLS_H_
+
+// ----------------------------------------------------------------------------
+
+#if defined(OS_USE_OS_APP_CONFIG_H)
+#include <cmsis-plus/os-app-config.h>
+#endif
+
+#include <cmsis-plus/rtos/port/os-c-decls.h>
+
+// ----------------------------------------------------------------------------
+
+#if !defined(OS_INTEGER_SYSTICK_FREQUENCY_HZ)
+#define OS_INTEGER_SYSTICK_FREQUENCY_HZ (1000)
+#endif
+
+// The thread stacks are used as the stacks of host threads. They must not
+// be smaller than the minimum accepted by the host (128 KiB on AArch64
+// GNU/Linux, where the thread descriptor and the thread-local storage are
+// also stored on the stack), and must have room for the signal frames and
+// for the alignment to the page size (16 KiB on Apple Silicon).
+#if !defined(OS_INTEGER_RTOS_MIN_STACK_SIZE_BYTES)
+#define OS_INTEGER_RTOS_MIN_STACK_SIZE_BYTES (256 * 1024)
+#endif
+
+#if !defined(OS_INTEGER_RTOS_DEFAULT_STACK_SIZE_BYTES)
+#define OS_INTEGER_RTOS_DEFAULT_STACK_SIZE_BYTES \
+  (OS_INTEGER_RTOS_MIN_STACK_SIZE_BYTES)
+#endif
+
+#if !defined(OS_INTEGER_RTOS_MAIN_STACK_SIZE_BYTES)
+#define OS_INTEGER_RTOS_MAIN_STACK_SIZE_BYTES \
+  (OS_INTEGER_RTOS_DEFAULT_STACK_SIZE_BYTES)
+#endif
+
+#if !defined(OS_INTEGER_RTOS_IDLE_STACK_SIZE_BYTES)
+#define OS_INTEGER_RTOS_IDLE_STACK_SIZE_BYTES \
+  (OS_INTEGER_RTOS_DEFAULT_STACK_SIZE_BYTES)
+#endif
+
+// Ask the core to call port::context::destroy() before it checks and
+// deallocates the stack of a destroyed thread, since a host thread runs
+// on it.
+#define OS_HAS_PORT_CONTEXT_DESTROY
+
+// ----------------------------------------------------------------------------
+
+#ifdef __cplusplus
+
+// ----------------------------------------------------------------------------
+
+// sigset_t, the clock signal.
+#include <signal.h>
+#include <sys/time.h>
+
+#include <cstdint>
+#include <cstddef>
+
+// ----------------------------------------------------------------------------
+
+#pragma GCC diagnostic push
+
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wc++98-compat"
+#endif
+
+// ----------------------------------------------------------------------------
+
+namespace os
+{
+  namespace rtos
+  {
+    namespace port
+    {
+      // ----------------------------------------------------------------------
+
+      namespace stack
+      {
+        // Assume 64-bits core.
+        using element_t = os_port_thread_stack_element_t;
+
+        // Align stack to 8 bytes.
+        using allocation_element_t = os_port_thread_stack_allocation_element_t;
+
+        // Initial value for the minimum stack size in bytes.
+        constexpr std::size_t min_size_bytes
+            = OS_INTEGER_RTOS_MIN_STACK_SIZE_BYTES;
+
+        // Initial value for the default stack size in bytes.
+        constexpr std::size_t default_size_bytes
+            = OS_INTEGER_RTOS_DEFAULT_STACK_SIZE_BYTES;
+
+        constexpr element_t magic = 0xEFBEADDEEFBEADDE;
+      } /* namespace stack */
+
+      namespace interrupts
+      {
+        // True if signal blocked
+        using state_t = os_port_irq_state_t;
+
+        namespace state
+        {
+          constexpr state_t init = false;
+        } /* namespace state */
+
+        // Requests a context switch; sent by the running thread to itself,
+        // it has the role of the Cortex-M PendSV exception.
+        constexpr int switch_signal_number = SIGVTALRM;
+
+      } /* namespace interrupts */
+
+      namespace scheduler
+      {
+        using state_t = os_port_scheduler_state_t;
+
+        namespace state
+        {
+          constexpr state_t locked = true;
+          constexpr state_t unlocked = false;
+          constexpr state_t init = unlocked;
+        } /* namespace state */
+
+        extern state_t lock_state;
+
+      } /* namespace scheduler */
+
+      namespace clock
+      {
+        // The system tick.
+        constexpr unsigned int signal_number = SIGALRM;
+      } /* namespace clock */
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpadded"
+
+      using thread_context_t = struct thread_context_s
+      {
+        // The context is saved by the host, on the stack of the host
+        // thread. Must match os_port_thread_context_t; the initial values
+        // are needed by threads which are destroyed without being created.
+        pthread_t thread{};
+        sigset_t start_mask{};
+        pthread_mutex_t mutex{};
+        pthread_cond_t condition{};
+        bool is_dispatched = false;
+        bool is_created = false;
+        bool is_exiting = false;
+        bool must_exit = false;
+      };
+
+#pragma GCC diagnostic pop
+
+      // ----------------------------------------------------------------------
+
+    } /* namespace port */
+  } /* namespace rtos */
+} /* namespace os */
+
+#pragma GCC diagnostic pop
+
+// ----------------------------------------------------------------------------
+
+#endif /* __cplusplus */
+
+// ----------------------------------------------------------------------------
+
+#endif /* CMSIS_PLUS_RTOS_PORT_OS_DECLS_H_ */
