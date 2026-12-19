@@ -123,6 +123,10 @@ on macOS and GNU/Linux.
 
 ### Upgrading from 2.0.0
 
+Version 3.0.0 requires the RTOS 8.0.0 or later, and the RTOS 8.0.0
+requires this version; update both packages together, otherwise the
+compilation fails.
+
 The default implementation is new, but its files have the same paths as in
 2.0.0, so the include folders and the source files of the applications do not
 change. Note that:
@@ -205,7 +209,7 @@ The source files to be added to the build are:
 #### Dependencies
 
 - the µOS++ IIIe portable part, `@micro-os-plus/micro-os-plus-iii-rtos`
-  (the CMake target `micro-os-plus::iii-rtos`);
+  (the CMake target `micro-os-plus::iii-rtos`), version 8.0.0 or later;
 - for the `libucontext` implementation, with `OS_INCLUDE_LIBUCONTEXT`,
   `@xpack-3rd-party/libucontext`
   (the CMake target `xpack-3rd-party::libucontext-x86` or

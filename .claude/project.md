@@ -36,8 +36,9 @@ its `.claude/project.md`.
   2.0.0, so that the existing projects do not have to change them:
   - `include/cmsis-plus/rtos/port/` — the headers the core includes by fixed
     path: `os-c-decls.h` (the C types), `os-decls.h` (the C++ types, the
-    stack sizes, the signal numbers, `OS_HAS_PORT_CONTEXT_DESTROY`), and
-    `os-inlines.h` (the inline functions);
+    stack sizes, the signal numbers, `OS_HAS_PORT_CONTEXT_DESTROY`),
+    `os-inlines.h` (the inline functions), and `os-c-inlines.h` (the
+    inline functions for C and C++, included by `trace.h`);
   - `src/rtos/os-core.cpp` — the implementation.
 - `libucontext/` — the previous implementation, with the same files; its
   `os-c-decls.h` selects `ucontext` or `libucontext` via the `os_impl_*`
