@@ -158,8 +158,14 @@ namespace os
 #if defined(OS_TRACE_RTOS_SCHEDULER)
           trace::printf ("{u ");
 #endif
+          // As on the physical devices, an interrupt cannot preempt its
+          // own handler, or another one with the same priority; with the
+          // signal enabled, the ticks would be nested.
           sigset_t old;
-          sigprocmask (SIG_UNBLOCK, &clock_set, &old);
+          sigprocmask (SIG_UNBLOCK,
+                       rtos::interrupts::in_handler_mode () ? nullptr
+                                                            : &clock_set,
+                       &old);
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wsign-conversion"
