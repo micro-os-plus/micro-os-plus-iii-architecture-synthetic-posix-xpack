@@ -891,12 +891,14 @@ difficult to separate later.
   implementations of this port; with the fix of the fork (`e3522c6b`) the
   program ends normally. The same function is used by the condition variables,
   and when resetting semaphores, mutexes, memory pools, and message queues.
-- **Delayed switches**, of up to one tick. They were found by reading the
-  sources, and were not tested:
-  - the message queue functions which had to wait do not reschedule after they
-    succeed (`166054c1`);
-  - `thread::priority_inherited()` does not reschedule when the priority drops
-    (a part of `87a348af`).
+- **Delayed switch**, of up to one tick: `thread::priority_inherited()` does not
+  reschedule when the priority drops (a part of `87a348af`). Confirmed on
+  2026-12-20 on QEMU, with `mutex::unlock()`.
+
+  The message queue functions which had to wait do not reschedule after they
+  succeed either (`166054c1`), but this is not a defect now: `resume()` already
+  requested the switch, and the order was correct on QEMU. The correction is
+  needed only when `reschedule()` is synchronous.
 - **Timers.** Check whether `b0115600` (a timer stopped while its function is
   running must not be started again) is needed, after the changes of
   2026-11-21.
