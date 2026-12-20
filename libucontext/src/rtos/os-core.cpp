@@ -244,16 +244,7 @@ namespace os
           {
             rtos::interrupts::critical_section ics;
 
-            // Determine the next thread (unlink_head() also marks it as
-            // running).
-            rtos::scheduler::internal_set_current_thread (
-                rtos::scheduler::ready_threads_list_.unlink_head ());
-
-            // As the context switch does for the next threads, and as
-            // the Cortex-M port does; the statistics and the switch
-            // timestamp are reset by the core before calling the port.
-            instrumentation::thread::active (
-                rtos::scheduler::current_thread ());
+            rtos::scheduler::internal_select_first_thread ();
           }
 
 #pragma GCC diagnostic push
@@ -308,36 +299,14 @@ namespace os
         void
         reschedule (void)
         {
-          // Before the scheduler is started there is nothing to switch
-          // to; threads created by static constructors only become
-          // ready, and run after scheduler::start(). The core sets the
-          // started flag before calling port::scheduler::start().
-          if (!rtos::scheduler::started ())
+          // The contexts cannot be switched in a signal handler. The port
+          // is not preemptive, so this occurs only if the application
+          // changed the mode at run time; the request remains pending,
+          // until the scheduler is unlocked, or a thread waits.
+          if (rtos::interrupts::in_handler_mode ())
             {
               return;
             }
-
-          if (rtos::scheduler::locked ()
-              && !rtos::interrupts::in_handler_mode ())
-            {
-              // Remember the request; the core performs it when the
-              // scheduler is unlocked.
-              os::rtos::scheduler::is_reschedule_pending = true;
-              return;
-            }
-
-          if (rtos::scheduler::locked ()
-              || rtos::interrupts::in_handler_mode ())
-            {
-#if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
-              // trace::printf ("port::scheduler::%s() deny\n", __func__);
-#endif
-              return;
-            }
-
-#if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
-          trace::printf ("port::scheduler::%s()\n", __func__);
-#endif
 
           // For some complicated reasons, the context save/restore
           // functions must be called in the same the function.
@@ -353,7 +322,7 @@ namespace os
             rtos::interrupts::critical_section ics;
 
             // Any deferred request is performed now.
-            os::rtos::scheduler::is_reschedule_pending = false;
+            rtos::scheduler::internal_clear_reschedule_pending ();
 
             old_thread = rtos::scheduler::current_thread ();
             if ((old_thread->state_ == rtos::thread::state::running)

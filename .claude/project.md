@@ -62,7 +62,8 @@ The design, and the solutions that were tried and rejected, are in
 - **Threads**: each µOS++ thread is a pthread, on the µOS++ stack. Only the
   running one executes; the others are parked in `pthread_cond_wait()`, each
   on the condition variable of its context.
-- **Context switching**: `reschedule()` sends `SIGVTALRM` to the current
+- **Context switching**: the core tests if a switch is allowed, and sets the
+  pending flag; `reschedule()` only sends `SIGVTALRM` to the current
   thread (the equivalent of PendSV); its handler calls `switch_stacks()`,
   which resumes the next thread, and parks the current one. Do not access
   any µOS++ object between `resume()` and `park()`, since the other thread is
@@ -91,7 +92,13 @@ The design, and the solutions that were tried and rejected, are in
   the code explains why). It uses `swapcontext` when the old thread must be
   resumed later, `setcontext` when it is terminated/destroyed.
 - **Cooperative only**: the scheduler is non-preemptive; context switches
-  never happen from the signal handler.
+  never happen from the signal handler. `OS_BOOL_RTOS_SCHEDULER_PREEMPTIVE`
+  is `(false)` by default. If the application enables the preemptive mode at
+  run time, the requests made by handlers remain pending, until the scheduler
+  is unlocked, or a thread waits.
+- **Not delayed by the critical sections**: unlike on the other ports, a
+  switch requested by a thread inside an interrupts critical section is
+  performed at once, not at the end of the section.
 - **Critical sections** block/unblock `SIGALRM` with `sigprocmask` on
   `interrupts::clock_set`.
 - **SysTick**: `setitimer(ITIMER_REAL)`; about 8% of the ticks are lost on

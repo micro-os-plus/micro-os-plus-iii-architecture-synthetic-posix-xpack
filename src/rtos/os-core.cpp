@@ -306,7 +306,7 @@ namespace os
               // handler of another simulated interrupt does not block the
               // interrupts signals; in the second case the switch is
               // performed by the next tick.
-              rtos::scheduler::is_reschedule_pending = true;
+              rtos::scheduler::internal_set_reschedule_pending ();
             }
           else
             {
@@ -696,12 +696,7 @@ namespace os
           get_all_set (all);
           pthread_sigmask (SIG_SETMASK, &all, nullptr);
 
-          // Determine the next thread (unlink_head() also marks it as
-          // running).
-          rtos::scheduler::internal_set_current_thread (
-              rtos::scheduler::ready_threads_list_.unlink_head ());
-
-          instrumentation::thread::active (rtos::scheduler::current_thread ());
+          rtos::scheduler::internal_select_first_thread ();
 
           thread_context_t& context
               = rtos::scheduler::current_thread ()->context_.port_;
@@ -748,30 +743,8 @@ namespace os
         void
         reschedule (void)
         {
-          // Before the scheduler is started there is nothing to switch
-          // to; threads created by static constructors only become
-          // ready, and run after scheduler::start(). The core sets the
-          // started flag before calling port::scheduler::start().
-          if (!rtos::scheduler::started ())
-            {
-              return;
-            }
-
-          if (rtos::scheduler::locked ())
-            {
-              // Remember the request; the core performs it when the
-              // scheduler is unlocked.
-              rtos::scheduler::is_reschedule_pending = true;
-              return;
-            }
-
           if (rtos::interrupts::in_handler_mode ())
             {
-              if (!rtos::scheduler::preemptive ())
-                {
-                  return;
-                }
-
               // Delay the switch until the outermost handler returns, when
               // the kernel restores the mask of the interrupted code.
               sigset_t set;
@@ -779,12 +752,6 @@ namespace os
               sigaddset (&set, interrupts::switch_signal_number);
               pthread_sigmask (SIG_BLOCK, &set, nullptr);
             }
-
-#if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
-          trace::printf ("port::scheduler::%s()\n", __func__);
-#endif
-
-          rtos::scheduler::is_reschedule_pending = true;
 
           // If the signal is not blocked, the switch is performed before
           // the call returns.
@@ -804,7 +771,7 @@ namespace os
         stack::element_t*
         switch_stacks (stack::element_t* sp)
         {
-          rtos::scheduler::is_reschedule_pending = false;
+          rtos::scheduler::internal_clear_reschedule_pending ();
 
           rtos::thread* old_thread = rtos::scheduler::current_thread ();
           thread_context_t& old_context = old_thread->context_.port_;

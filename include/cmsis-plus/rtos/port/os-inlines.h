@@ -113,7 +113,7 @@ namespace os
           sigset_t old;
           sigfillset (&all);
           pthread_sigmask (SIG_BLOCK, &all, &old);
-          if (rtos::scheduler::ready_threads_list_.empty ())
+          if (!rtos::scheduler::internal_is_any_thread_ready ())
             {
               // Returns after a signal handler ran (EINTR).
               sigsuspend (&old);

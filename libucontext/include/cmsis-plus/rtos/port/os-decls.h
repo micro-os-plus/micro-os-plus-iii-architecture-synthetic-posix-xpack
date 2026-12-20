@@ -31,6 +31,11 @@
 
 // ----------------------------------------------------------------------------
 
+// The contexts cannot be switched in a signal handler.
+#if !defined(OS_BOOL_RTOS_SCHEDULER_PREEMPTIVE)
+#define OS_BOOL_RTOS_SCHEDULER_PREEMPTIVE (false)
+#endif
+
 #if !defined(OS_INTEGER_SYSTICK_FREQUENCY_HZ)
 #define OS_INTEGER_SYSTICK_FREQUENCY_HZ (1000)
 #endif
