@@ -688,17 +688,18 @@ namespace os
 
           // Determine the next thread (unlink_head() also marks it as
           // running).
-          rtos::scheduler::current_thread_
-              = rtos::scheduler::ready_threads_list_.unlink_head ();
+          rtos::scheduler::internal_set_current_thread (
+              rtos::scheduler::ready_threads_list_.unlink_head ());
 
-          instrumentation::thread::active (rtos::scheduler::current_thread_);
+          instrumentation::thread::active (rtos::scheduler::current_thread ());
 
           thread_context_t& context
-              = rtos::scheduler::current_thread_->context_.port_;
+              = rtos::scheduler::current_thread ()->context_.port_;
 
 #if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
           trace::printf ("port::scheduler::%s() ctx %p %s\n", __func__,
-                         &context, rtos::scheduler::current_thread_->name ());
+                         &context,
+                         rtos::scheduler::current_thread ()->name ());
 #endif
 
           lock_state = state::init;
@@ -795,7 +796,7 @@ namespace os
         {
           rtos::scheduler::is_reschedule_pending = false;
 
-          rtos::thread* old_thread = rtos::scheduler::current_thread_;
+          rtos::thread* old_thread = rtos::scheduler::current_thread ();
           thread_context_t& old_context = old_thread->context_.port_;
 
           // Otherwise it is terminated, and never resumed.
@@ -806,7 +807,7 @@ namespace os
 
           rtos::scheduler::internal_switch_threads ();
 
-          rtos::thread* new_thread = rtos::scheduler::current_thread_;
+          rtos::thread* new_thread = rtos::scheduler::current_thread ();
           if (new_thread == old_thread)
             {
               return sp;

@@ -907,7 +907,10 @@ difficult to separate later.
 ### Step 1, prepare the kernel, with no change of behaviour
 
 - Replace the direct uses of `current_thread_` with an accessor, in the core and
-  in all the ports.
+  in all the ports. Done on 2026-12-20, for 8.0.0: `scheduler::current_thread()`
+  and `scheduler::internal_set_current_thread()`. With several cores, the first
+  one must not return the thread of another core if the caller migrates while
+  it runs.
 - Separate the kernel lock from the scheduler lock: classify each use of
   `scheduler::critical_section`, as `87a348af` does.
 - Group the per-core state in one structure, with one element.

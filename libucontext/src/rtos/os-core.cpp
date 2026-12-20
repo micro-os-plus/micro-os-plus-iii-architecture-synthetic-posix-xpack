@@ -240,13 +240,14 @@ namespace os
 
             // Determine the next thread (unlink_head() also marks it as
             // running).
-            rtos::scheduler::current_thread_
-                = rtos::scheduler::ready_threads_list_.unlink_head ();
+            rtos::scheduler::internal_set_current_thread (
+                rtos::scheduler::ready_threads_list_.unlink_head ());
 
             // As the context switch does for the next threads, and as
             // the Cortex-M port does; the statistics and the switch
             // timestamp are reset by the core before calling the port.
-            instrumentation::thread::active (rtos::scheduler::current_thread_);
+            instrumentation::thread::active (
+                rtos::scheduler::current_thread ());
           }
 
 #pragma GCC diagnostic push
@@ -255,14 +256,15 @@ namespace os
 #pragma GCC diagnostic ignored "-Wuseless-cast"
 #endif
           os_impl_ucontext_t* new_context
-              = reinterpret_cast<os_impl_ucontext_t*> (&(
-                  rtos::scheduler::current_thread_->context_.port_.ucontext));
+              = reinterpret_cast<os_impl_ucontext_t*> (
+                  &(rtos::scheduler::current_thread ()
+                        ->context_.port_.ucontext));
 #pragma GCC diagnostic pop
 
 #if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
           trace::printf ("port::scheduler::%s() ctx %p %s\n", __func__,
                          new_context,
-                         rtos::scheduler::current_thread_->name ());
+                         rtos::scheduler::current_thread ()->name ());
 #endif
 
           lock_state = state::init;
@@ -347,7 +349,7 @@ namespace os
             // Any deferred request is performed now.
             os::rtos::scheduler::is_reschedule_pending = false;
 
-            old_thread = rtos::scheduler::current_thread_;
+            old_thread = rtos::scheduler::current_thread ();
             if ((old_thread->state_ == rtos::thread::state::running)
                 || (old_thread->state_ == rtos::thread::state::suspended)
                 || (old_thread->state_ == rtos::thread::state::ready))
@@ -376,7 +378,7 @@ namespace os
 #pragma GCC diagnostic ignored "-Wuseless-cast"
 #endif
             new_ctx = reinterpret_cast<os_impl_ucontext_t*> (
-                &rtos::scheduler::current_thread_->context_.port_.ucontext);
+                &rtos::scheduler::current_thread ()->context_.port_.ucontext);
 #pragma GCC diagnostic pop
           }
 
@@ -388,7 +390,7 @@ namespace os
                   trace::printf (
                       "port::scheduler::%s() swapcontext %s -> %s \n",
                       __func__, old_thread->name (),
-                      rtos::scheduler::current_thread_->name ());
+                      rtos::scheduler::current_thread ()->name ());
 #endif
                   if (os_impl_swapcontext (old_ctx, new_ctx) != 0)
                     {
@@ -404,7 +406,7 @@ namespace os
 #if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
                   trace::printf ("port::scheduler::%s() setcontext %s\n",
                                  __func__,
-                                 rtos::scheduler::current_thread_->name ());
+                                 rtos::scheduler::current_thread ()->name ());
 #endif
                   // context->port_.saved = false;
                   if (os_impl_setcontext (new_ctx) != 0)
