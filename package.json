@@ -1,6 +1,6 @@
 {
   "name": "@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix",
-  "version": "3.0.0-pre",
+  "version": "3.0.0",
   "description": "A source code library with the µOS++ IIIe synthetic POSIX architecture port",
   "keywords": [
     "xpack",
