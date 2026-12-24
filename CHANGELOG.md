@@ -6,8 +6,30 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack/issues)
 and close existing issues and pull requests.
 
+## 2026-12-20
+
+- 2a390e4 use the scheduler functions of the RTOS
+- c113312 document the limits of the C++ runtime
+- e90c9e7 #8: do not nest the clock ticks
+- b28805d use the accessor for the current thread
+- 8821cfb document the required version of the RTOS
+- de033d1 extend the port contract
+
+## 2026-12-19
+
+- 5245a2f #7: move the default code to include and src
+
+## 2026-12-18
+
+- 42e64d6 #7: add the posix implementation
+- 725b2d2 #7: move include and src below libucontext
+
 ## 2026-12-17
 
+- 5766ef9 README-MAINTAINER.md: use npm run npm-pack
+- 8385113 align the description and the component names
+- 6072f82 2.0.0
+- e3f0f7e prepare v2.0.0
 - f8815b3 regenerate top commons
 - 58b5041 regenerate top commons
 - 1333a4a rename the package to include architecture

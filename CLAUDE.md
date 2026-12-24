@@ -115,6 +115,7 @@ Enclose the whole group of pragmas between separator lines.
 ## Folder Structure
 
 - `/src`: contains the C++ source code.
+- `/include`: contains the C++ header files.
 - `/maintenance`: contains the project maintenance resources, which are
   not published with the package: `/maintenance/config` (the formatter
   configuration files), `/maintenance/scripts` (the maintenance scripts
